@@ -61,9 +61,8 @@ public class InternalBiddingZonesManager {
                 .forEach(bus -> bus.setProperty(INTERNAL_BIDDING_ZONE_PROPERTY_KEY, biddingZone.getArea().getV()));
     }
 
-
     private boolean appliesToTask(final BiddingZoneType biddingZone) {
-        return true;//TODO
+        return true; // TODO
     }
 
     public double getTotalFlow(final ItalianBiddingZone bzFrom,

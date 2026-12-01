@@ -10,6 +10,7 @@ import com.farao_community.farao.ce_merging.common.config.CeMergingConfiguration
 import com.farao_community.farao.ce_merging.common.util.LogsCustomisationUtils;
 import com.farao_community.farao.ce_merging.common.util.NetworkUtil;
 import com.farao_community.farao.ce_merging.merging.post_process.merging_supervisor_logs.MergingStep;
+import com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.InternalBiddingZoneInfoExporter;
 import com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.InternalBiddingZonesManager;
 import com.farao_community.farao.ce_merging.merging.task.entities.MergingTask;
 import com.farao_community.farao.ce_merging.merging.task.entities.SavedFile;
@@ -20,6 +21,7 @@ import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.extensions.SlackTerminal;
 import com.powsybl.loadflow.LoadFlow;
 import com.powsybl.loadflow.LoadFlowParameters;
+import com.powsybl.ucte.converter.UcteExporter;
 import com.powsybl.ucte.network.UcteNetwork;
 import com.powsybl.ucte.network.UcteNode;
 import com.powsybl.ucte.network.UcteNodeCode;
@@ -66,7 +68,7 @@ public class SlackCompensationService {
 
     private static void compensateGenerator(final Generator generator) {
         generator.setTargetP(-generator.getTerminal().getP());
-        generator.setTargetQ(-zeroIfNaN(generator.getTerminal().getQ()));
+        generator.setLocalTargetQ(-zeroIfNaN(generator.getTerminal().getQ()));
     }
 
     public void compensateFinalCgmSlackImbalance(final MergingTask task) {
@@ -74,7 +76,7 @@ public class SlackCompensationService {
         final Network compensatedNetwork = compensateNetwork(task);
         addSlackNode(compensatedNetwork, task);
         final Properties parameters = new Properties();
-        //parameters.put(UcteExporter.POST_PROCESSORS, InternalBiddingZoneImportPostProcessor.NAME);
+        parameters.put(UcteExporter.POST_PROCESSORS, InternalBiddingZoneInfoExporter.NAME);
         new InternalBiddingZonesManager(task, loadFlowRunnerSupplier).feedBiddingZonesInfo();
         final SavedFile cgmFile = save(configuration.getOutputsDirectoryPath(task),
                                        task.getOutputCgmFileName(),

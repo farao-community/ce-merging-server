@@ -9,6 +9,7 @@ package com.farao_community.farao.ce_merging.merging.process.internal_bidding_zo
 
 import com.powsybl.iidm.network.Bus;
 import com.powsybl.iidm.network.Network;
+import com.powsybl.ucte.converter.UcteExportPostProcessor;
 import com.powsybl.ucte.converter.UcteExporterContext;
 import com.powsybl.ucte.network.UcteNetwork;
 import com.powsybl.ucte.network.UcteNode;
@@ -28,11 +29,11 @@ import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.joining;
 import static java.util.stream.Collectors.toMap;
 
-public class InternalBiddingZoneInfoExporter {//implements UcteExportPostProcessor {
+public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor {
 
     public static final String NAME = "ITA-BZ-POST-PROCESSOR";
 
-    //@Override
+    @Override
     public String getName() {
         return NAME;
     }
@@ -58,7 +59,7 @@ public class InternalBiddingZoneInfoExporter {//implements UcteExportPostProcess
                                                                         InternalBiddingZoneInfoExporter::getZone));
     }
 
-    //@Override
+    @Override
     public void process(final Network network,
                         final UcteNetwork ucteNetwork,
                         final UcteExporterContext context) {
@@ -87,8 +88,7 @@ public class InternalBiddingZoneInfoExporter {//implements UcteExportPostProcess
                 .collect(joining(", "));
     }
 
-
-    //@Override
+    @Override
     public Optional<Comparator<UcteNode>> getNodeComparator(final Network network,
                                                             final UcteNetwork ucteNetwork,
                                                             final UcteExporterContext context) {

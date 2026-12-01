@@ -7,11 +7,11 @@
 package com.farao_community.farao.ce_merging.merging.process.naming_strategy.dk_renaming;
 
 import com.farao_community.farao.ce_merging.common.CeMergingConstants;
+import com.farao_community.farao.ce_merging.merging.process.naming_strategy.AbstractCeNamingStrategy;
 import com.powsybl.iidm.network.BoundaryLine;
 import com.powsybl.iidm.network.Branch;
 import com.powsybl.iidm.network.Bus;
 import com.powsybl.iidm.network.Network;
-import com.powsybl.ucte.converter.NamingStrategy;
 import com.powsybl.ucte.network.UcteElementId;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -28,7 +28,7 @@ import static test_utils.assertions.UcteNodeCodeAssert.assertThat;
 class DKNamingStrategyTest {
     private static final String DK_HVDC_XNODES = "FG_HK,TJ_K1,TJ_K2,TJ_K3,TJ_K4,VH_L1,VH_L2,BI_R1,BI_R2";
 
-    private static NamingStrategy strategy;
+    private static AbstractCeNamingStrategy strategy;
 
     @BeforeAll
     static void beforeAll() {
