@@ -9,6 +9,8 @@ package com.farao_community.farao.ce_merging.merging.post_process.ref_prog;
 import com.farao_community.farao.ce_merging.common.config.CeMergingConfiguration;
 import com.farao_community.farao.ce_merging.common.exception.CeMergingException;
 import com.farao_community.farao.ce_merging.common.util.JaxbUtils;
+import com.farao_community.farao.ce_merging.global_grid_configurations.mapper.BecByBoundaryMapper;
+import com.farao_community.farao.ce_merging.global_grid_configurations.mapper.RegionConfigurationMapper;
 import com.farao_community.farao.ce_merging.global_grid_configurations.model.dto.BecByBoundaryDto;
 import com.farao_community.farao.ce_merging.global_grid_configurations.model.entity.BecByBoundary;
 import com.farao_community.farao.ce_merging.global_grid_configurations.model.entity.BecCoefficients;
@@ -26,6 +28,7 @@ import com.farao_community.farao.ce_merging.xsd.ref_prog.PublicationDocument;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mapstruct.factory.Mappers;
 import test_utils.CeTestUtils;
 import test_utils.TaskTestUtils;
 
@@ -64,8 +67,8 @@ class RefProgCalculationServiceTest {
     private Map<String, Double> nonCeExpectedResults;
     private Map<String, PublicationDocument.PublicationTimeSeries> indexedTimeSeries;
 
-    RegionConfigurationService regionConfigurationService = new RegionConfigurationService(mockRegionConfigurationRepository());
-    private final BECKeyConfigurationService becKeyConfigurationService = new BECKeyConfigurationService(regionConfigurationService, mockBECKeyConfigurationRepository());
+    RegionConfigurationService regionConfigurationService = new RegionConfigurationService(mockRegionConfigurationRepository(), Mappers.getMapper(RegionConfigurationMapper.class));
+    private final BECKeyConfigurationService becKeyConfigurationService = new BECKeyConfigurationService(regionConfigurationService, mockBECKeyConfigurationRepository(), Mappers.getMapper(BecByBoundaryMapper.class));
     private final CeMergingConfiguration configuration = getTestConfiguration();
     MergingTaskRepository repository = mockMergingTaskRepository();
 

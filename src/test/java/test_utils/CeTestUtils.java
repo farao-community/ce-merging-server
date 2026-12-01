@@ -56,7 +56,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -99,19 +98,19 @@ public final class CeTestUtils {
 
     public static DailyMergingRepository mockDailyMergingRepository() {
         final DailyMergingRepository repository = mock(DailyMergingRepository.class);
-        stubSave(repository, task -> task.setId(ThreadLocalRandom.current().nextLong()));
+        stubSave(repository, task -> task.setId(1L));
         return repository;
     }
 
     public static MergingTaskRepository mockMergingTaskRepository() {
         final MergingTaskRepository repository = mock(MergingTaskRepository.class);
-        stubSave(repository, task -> task.setId(ThreadLocalRandom.current().nextLong()));
+        stubSave(repository, task -> task.setId(1L));
         return repository;
     }
 
     public static LoggingEventRepository mockLoggingEventRepository() {
         final LoggingEventRepository repository = mock(LoggingEventRepository.class);
-        stubSave(repository, event -> event.setEventId(ThreadLocalRandom.current().nextLong()));
+        stubSave(repository, event -> event.setEventId(1L));
         return repository;
     }
 
