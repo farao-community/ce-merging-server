@@ -34,8 +34,8 @@ import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.getNo
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isInCountry;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isInOutage;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isPairedWith;
-import static com.farao_community.farao.ce_merging.merging.process.pisa.PisaNamingStrategy.FFG_NODE_NAME_PATTERN;
-import static com.farao_community.farao.ce_merging.merging.process.pisa.PisaNamingStrategy.XPI_NODE_NAME_PATTERN;
+import static com.farao_community.farao.ce_merging.merging.process.naming_strategy.PisaNamingStrategy.FFG_NODE_NAME_PATTERN;
+import static com.farao_community.farao.ce_merging.merging.process.naming_strategy.PisaNamingStrategy.XPI_NODE_NAME_PATTERN;
 import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.CGM_FILE_AFTER_PISA_RENAMING;
 import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.TOPOLOGICAL_MERGE_FILE;
 import static com.powsybl.iidm.network.Country.FR;
