@@ -107,6 +107,7 @@ class DailyRefProgServiceTest {
     void shouldNotThrowExceptionWhenTasksHaveSameInterval() {
         final List<MergingTask> tasksList = Arrays.asList(task1, task2, task3, task4);
         service.buildDailyRefProg(1, tasksList, 24);
+        assertDoesNotThrow(() -> service.buildDailyRefProg(1, tasksList, 24));
     }
 
     @Test
