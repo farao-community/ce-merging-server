@@ -117,9 +117,9 @@ public final class PstUtils {
 
     public static void logProcedure(final int number, final String node) {
         // 2nd formatted is only useful for case 9
-        LOGGER.info("{}{}",
-                    GENERIC_PROCEDURE_MESSAGE.formatted(number),
-                    PROCEDURE_DETAIL_BY_NUMBER.getOrDefault(number, "").formatted(node));
+        final String numberInfo = GENERIC_PROCEDURE_MESSAGE.formatted(number);
+        final String details = PROCEDURE_DETAIL_BY_NUMBER.getOrDefault(number, "").formatted(node);
+        LOGGER.info("{}{}", numberInfo, details);
     }
 
 }
