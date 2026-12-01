@@ -8,7 +8,6 @@ package com.farao_community.farao.ce_merging.global_grid_configurations.services
 
 import com.farao_community.farao.ce_merging.common.exception.CeMergingException;
 import com.farao_community.farao.ce_merging.common.util.JsonUtils;
-import com.farao_community.farao.ce_merging.global_grid_configurations.mapper.RegionConfigurationMapper;
 import com.farao_community.farao.ce_merging.global_grid_configurations.model.dto.RegionConfigurationDto;
 import com.farao_community.farao.ce_merging.global_grid_configurations.model.json.JsonRegionConfiguration;
 import com.farao_community.farao.ce_merging.global_grid_configurations.model.records.RegionConfigurationRecord;
@@ -31,21 +30,18 @@ public class RegionConfigurationService extends AbstractGridConfigurationService
     private static final Logger LOGGER = LoggerFactory.getLogger(RegionConfigurationService.class);
 
     private final RegionConfigurationRepository repository;
-    private final RegionConfigurationMapper regionConfigurationMapper;
 
-    public RegionConfigurationService(final RegionConfigurationRepository repository,
-                                      final RegionConfigurationMapper regionConfigurationMapper) {
+    public RegionConfigurationService(final RegionConfigurationRepository repository) {
         this.repository = repository;
-        this.regionConfigurationMapper = regionConfigurationMapper;
     }
 
     public JsonRegionConfiguration getConfiguration(OffsetDateTime targetDate) {
         try {
             RegionConfigurationRecord configRecord = repository.findLatestValidOfType(toUtcLocalDateTime(targetDate));
-            LOGGER.info("configuration retrieved from server");
+            LOGGER.info(getRetrievedMessage("Region"));
             return getJsonConfigurationFromRecord(configRecord);
         } catch (final Exception e) {
-            LOGGER.warn("configuration cannot be retrieved, default configuration will be used, cause : ", e);
+            LOGGER.warn(getFallbackToDefaultMessage("Region"));
             return getDefaultJsonConfiguration(targetDate);
         }
     }
@@ -74,7 +70,7 @@ public class RegionConfigurationService extends AbstractGridConfigurationService
 
     @Override
     protected JsonRegionConfiguration getJsonConfigurationFromRecord(final RegionConfigurationRecord cfgRecord) {
-        return new JsonRegionConfiguration(regionConfigurationMapper.mapToRegionConfigurationDto(cfgRecord.getRegionConfiguration()));
+        return new JsonRegionConfiguration(cfgRecord.getRegionConfiguration());
     }
 
     @Override
@@ -90,6 +86,6 @@ public class RegionConfigurationService extends AbstractGridConfigurationService
                                              toUtcLocalDateTime(validFrom),
                                              toUtcLocalDateTime(validTo),
                                              LocalDateTime.now(UTC_ZONE_ID),
-                                             regionConfigurationMapper.mapToRegionConfiguration(regionConfiguration));
+                                             regionConfiguration);
     }
 }

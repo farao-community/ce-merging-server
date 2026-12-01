@@ -8,12 +8,10 @@ package com.farao_community.farao.ce_merging.global_grid_configurations.services
 
 import com.farao_community.farao.ce_merging.common.exception.CeMergingException;
 import com.farao_community.farao.ce_merging.common.exception.ServiceIOException;
-import com.farao_community.farao.ce_merging.global_grid_configurations.mapper.BecByBoundaryMapper;
 import com.farao_community.farao.ce_merging.global_grid_configurations.model.dto.BecByBoundaryDto;
 import com.farao_community.farao.ce_merging.global_grid_configurations.model.dto.BecCoefficientsDto;
 import com.farao_community.farao.ce_merging.global_grid_configurations.model.dto.BorderDto;
 import com.farao_community.farao.ce_merging.global_grid_configurations.model.dto.RegionConfigurationDto;
-import com.farao_community.farao.ce_merging.global_grid_configurations.model.entity.BecByBoundary;
 import com.farao_community.farao.ce_merging.global_grid_configurations.model.json.JsonBecConfiguration;
 import com.farao_community.farao.ce_merging.global_grid_configurations.model.records.BECKeyConfigurationRecord;
 import com.farao_community.farao.ce_merging.global_grid_configurations.repository.BECKeyConfigurationRepository;
@@ -42,23 +40,20 @@ public class BECKeyConfigurationService extends AbstractGridConfigurationService
     private static final Logger LOGGER = LoggerFactory.getLogger(BECKeyConfigurationService.class);
     private final RegionConfigurationService regionConfigurationService;
     private final BECKeyConfigurationRepository repository;
-    private final BecByBoundaryMapper becByBoundaryMapper;
 
     public BECKeyConfigurationService(final RegionConfigurationService regionConfigurationService,
-                                      final BECKeyConfigurationRepository repository,
-                                      final BecByBoundaryMapper becByBoundaryMapper) {
+                                      final BECKeyConfigurationRepository repository) {
         this.regionConfigurationService = regionConfigurationService;
         this.repository = repository;
-        this.becByBoundaryMapper = becByBoundaryMapper;
     }
 
     public JsonBecConfiguration getConfiguration(OffsetDateTime targetDate) {
         try {
             BECKeyConfigurationRecord configRecord = repository.findLatestValidOfType(toUtcLocalDateTime(targetDate));
-            LOGGER.info("configuration retrieved from server");
+            LOGGER.info(getRetrievedMessage("BEC keys"));
             return getJsonConfigurationFromRecord(configRecord);
         } catch (final Exception e) {
-            LOGGER.warn("configuration cannot be retrieved, default configuration will be used, cause : ", e);
+            LOGGER.warn(getFallbackToDefaultMessage("BEC keys"));
             return getDefaultJsonConfiguration(targetDate);
         }
     }
@@ -86,7 +81,7 @@ public class BECKeyConfigurationService extends AbstractGridConfigurationService
 
     @Override
     protected JsonBecConfiguration getJsonConfigurationFromRecord(final BECKeyConfigurationRecord cfgRecord) {
-        return new JsonBecConfiguration(becByBoundaryMapper.mapToBecByBoundaryDtoList(cfgRecord.getBecMatrix()));
+        return new JsonBecConfiguration(cfgRecord.getBecMatrix());
     }
 
     @Override
@@ -94,7 +89,7 @@ public class BECKeyConfigurationService extends AbstractGridConfigurationService
                                                                        final OffsetDateTime validFrom,
                                                                        final OffsetDateTime validTo) throws IOException {
         final String configFileCsvContent = getTextContent(configurationFile);
-        final List<BecByBoundary> becMatrix = becByBoundaryMapper.mapToBecByBoundaryList(parseBecSharingKeys(validFrom, configFileCsvContent));
+        final List<BecByBoundaryDto> becMatrix = parseBecSharingKeys(validFrom, configFileCsvContent);
         return new BECKeyConfigurationRecord(generateUuidString(),
                                              toUtcLocalDateTime(validFrom),
                                              toUtcLocalDateTime(validTo),
