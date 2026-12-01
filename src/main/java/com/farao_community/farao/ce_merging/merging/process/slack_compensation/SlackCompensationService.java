@@ -129,8 +129,9 @@ public class SlackCompensationService {
             updateSlackBus(cgm, slackNode.get());
         } else {
             updateSlackBus(cgm, defaultSlackNode);
-            LOGGER.warn("No slack node defined in ES IGM, default slack node %s will be added to the final CGM"
-                                .formatted(defaultSlackNode));
+            final String warnMessage = "No slack node defined in ES IGM, default slack node %s will be added to the final CGM"
+                    .formatted(defaultSlackNode);
+            LOGGER.warn(warnMessage);
         }
 
     }
