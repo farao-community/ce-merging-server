@@ -3,6 +3,15 @@ In the case of Piemonte-Savoie HVDC, we have to "move" the border to different t
 - **FFG.IL/11/12/13/14** become X-Nodes (**XFG**...)
 - **XPI_GI11/12** become normal Italian nodes (**IPI**...)
 
+![PiSa before renaming](pisa_before.png)
+
+becomes :
+
+![PiSa after renaming](pisa_after.png)
+
+
+You can find more information in [GridCapa's documentation](https://gridcapa.github.io/docs/process-documentation/in-cc/import-ec/process-description#pisa-hvdc-alignment).
+
 To achieve that, because we are changing two kinds of nodes at the same time, we must proceed in order :
 - Check if any defined line would become a line between X-Nodes. If such a case arise :
   - if the line is disconnected, remove it from the network
