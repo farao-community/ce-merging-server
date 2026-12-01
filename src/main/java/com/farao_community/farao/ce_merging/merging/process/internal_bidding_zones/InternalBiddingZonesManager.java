@@ -9,14 +9,17 @@ package com.farao_community.farao.ce_merging.merging.process.internal_bidding_zo
 
 import com.farao_community.farao.ce_merging.common.util.JaxbUtils;
 import com.farao_community.farao.ce_merging.merging.task.entities.MergingTask;
+import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.BiddingZoneType;
 import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.BiddingZoneUCTEDocument;
 import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.BranchType;
 import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.InternalTieLineType;
+import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.ValueElementType;
 import com.powsybl.iidm.network.Line;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.loadflow.LoadFlow;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.threeten.extra.Interval;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -25,6 +28,8 @@ import java.util.function.Supplier;
 import static com.farao_community.farao.ce_merging.common.util.LoadFlowUtils.runLoadFlow;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.getLineFlow;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.getVlIdOnSide;
+import static com.farao_community.farao.ce_merging.common.util.StreamsUtils.distinctByKey;
+import static com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.ItalianBiddingZone.INTERNAL_BIDDING_ZONE_PROPERTY_KEY;
 import static com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.ItalianBiddingZone.lineJoinsZones;
 import static com.powsybl.iidm.network.TwoSides.ONE;
 import static com.powsybl.iidm.network.TwoSides.TWO;
@@ -60,7 +65,8 @@ public class InternalBiddingZonesManager {
     }
 
     private boolean appliesToTask(final BiddingZoneType biddingZone) {
-        return true; // TODO
+        return Interval.parse(biddingZone.getTimeInterval().getV())
+                .contains(task.getTargetDate().toInstant());
     }
 
     public double getTotalFlow(final ItalianBiddingZone bzFrom,
