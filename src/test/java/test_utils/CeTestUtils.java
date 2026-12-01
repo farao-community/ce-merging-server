@@ -56,7 +56,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -118,31 +117,31 @@ public final class CeTestUtils {
 
     public static BECKeyConfigurationRepository mockBECKeyConfigurationRepository() {
         final BECKeyConfigurationRepository repository = mock(BECKeyConfigurationRepository.class);
-        stubSave(repository, record -> record.setId(UUID.randomUUID().toString()));
+        stubSave(repository, record -> record.setId("1"));
         return repository;
     }
 
     public static HvdcAlignmentConfigurationRepository mockHvdcAlignmentConfigurationRepository() {
         final HvdcAlignmentConfigurationRepository repository = mock(HvdcAlignmentConfigurationRepository.class);
-        stubSave(repository, record -> record.setId(UUID.randomUUID().toString()));
+        stubSave(repository, record -> record.setId("1"));
         return repository;
     }
 
     public static RegionConfigurationRepository mockRegionConfigurationRepository() {
         final RegionConfigurationRepository repository = mock(RegionConfigurationRepository.class);
-        stubSave(repository, record -> record.setId(UUID.randomUUID().toString()));
+        stubSave(repository, record -> record.setId("1"));
         return repository;
     }
 
     public static VirtualHubsConfigurationRepository mockVirtualHubsConfigurationRepository() {
         final VirtualHubsConfigurationRepository repository = mock(VirtualHubsConfigurationRepository.class);
-        stubSave(repository, record -> record.setId(UUID.randomUUID().toString()));
+        stubSave(repository, record -> record.setId("1"));
         return repository;
     }
 
     public static XNodeConfigurationRepository mockXNodeConfigurationRepository() {
         final XNodeConfigurationRepository repository = mock(XNodeConfigurationRepository.class);
-        stubSave(repository, record -> record.setId(UUID.randomUUID().toString()));
+        stubSave(repository, record -> record.setId("1"));
         return repository;
     }
 
