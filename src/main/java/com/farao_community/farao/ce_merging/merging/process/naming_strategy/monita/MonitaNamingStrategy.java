@@ -9,6 +9,7 @@ package com.farao_community.farao.ce_merging.merging.process.naming_strategy.mon
 import com.farao_community.farao.ce_merging.merging.process.naming_strategy.AbstractCeNamingStrategy;
 import com.powsybl.ucte.network.UcteNodeCode;
 
+import static com.farao_community.farao.ce_merging.common.CeMergingConstants.MONITA_NAMING_STRATEGY;
 import static com.powsybl.ucte.network.UcteCountryCode.XX;
 
 public class MonitaNamingStrategy extends AbstractCeNamingStrategy {
@@ -16,12 +17,12 @@ public class MonitaNamingStrategy extends AbstractCeNamingStrategy {
 
     @Override
     public String getName() {
-        return "MonitaNamingStrategy";
+        return MONITA_NAMING_STRATEGY;
     }
 
     @Override
     protected UcteNodeCode renameNode(final UcteNodeCode ucteNodeCode) {
-        if (ucteNodeCode.toString().matches(MONITA_NODE_NAME_REGEX)) {
+        if (nodeNameMatches(ucteNodeCode, MONITA_NODE_NAME_REGEX)) {
             ucteNodeCode.setUcteCountryCode(XX);
             ucteNodeCode.setBusbar('0');
         }

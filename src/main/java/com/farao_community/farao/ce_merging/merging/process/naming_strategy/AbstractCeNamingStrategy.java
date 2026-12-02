@@ -20,6 +20,7 @@ import com.powsybl.ucte.network.UcteNodeCode;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import static com.powsybl.ucte.network.UcteElementId.parseUcteElementId;
 import static com.powsybl.ucte.network.UcteNodeCode.parseUcteNodeCode;
@@ -82,5 +83,9 @@ public abstract class AbstractCeNamingStrategy implements NamingStrategy {
         renameNode(ucteElementId.getNodeCode1());
         renameNode(ucteElementId.getNodeCode2());
         return ucteElementId;
+    }
+
+    protected static boolean nodeNameMatches(final UcteNodeCode nodeCode, final String regex) {
+        return Pattern.compile(regex).matcher(nodeCode.toString()).matches();
     }
 }

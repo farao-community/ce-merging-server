@@ -7,18 +7,15 @@
 package com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa;
 
 import com.farao_community.farao.ce_merging.merging.process.naming_strategy.AbstractCeNamingStrategy;
-import com.powsybl.ucte.network.UcteCountryCode;
 import com.powsybl.ucte.network.UcteNodeCode;
 
-import java.util.regex.Pattern;
-
 import static com.farao_community.farao.ce_merging.common.CeMergingConstants.PISA_NAMING_STRATEGY;
+import static com.powsybl.ucte.network.UcteCountryCode.IT;
 import static com.powsybl.ucte.network.UcteCountryCode.XX;
 
 public class PisaNamingStrategy extends AbstractCeNamingStrategy {
-    public static final Pattern FFG_NODE_NAME_PATTERN = Pattern.compile("FFG\\.IL1[1-4]");
-    public static final Pattern XFG_NODE_NAME_PATTERN = Pattern.compile("XFG\\.IL1[1-4]");
-    public static final Pattern XPI_NODE_NAME_PATTERN = Pattern.compile("XPI_GI1[1-2]");
+    public static final String FORMER_FR_NODE_REGEX = "FFG\\.IL1[1-4]";
+    public static final String FUTURE_ITA_NODE_REGEX = "XPI_GI1[1-2]";
 
     @Override
     public String getName() {
@@ -27,11 +24,11 @@ public class PisaNamingStrategy extends AbstractCeNamingStrategy {
 
     @Override
     protected UcteNodeCode renameNode(final UcteNodeCode ucteNodeCode) {
-        if (FFG_NODE_NAME_PATTERN.matcher(ucteNodeCode.toString()).matches()) {
+        if (nodeNameMatches(ucteNodeCode, FORMER_FR_NODE_REGEX)) {
             ucteNodeCode.setUcteCountryCode(XX);
         }
-        if (XPI_NODE_NAME_PATTERN.matcher(ucteNodeCode.toString()).matches()) {
-            ucteNodeCode.setUcteCountryCode(UcteCountryCode.IT);
+        if (nodeNameMatches(ucteNodeCode, FUTURE_ITA_NODE_REGEX)) {
+            ucteNodeCode.setUcteCountryCode(IT);
         }
         return ucteNodeCode;
     }

@@ -21,6 +21,7 @@ import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static com.farao_community.farao.ce_merging.common.CeMergingConstants.PISA_NAMING_STRATEGY;
@@ -28,8 +29,8 @@ import static com.farao_community.farao.ce_merging.common.CeMergingConstants.UCT
 import static com.farao_community.farao.ce_merging.common.CeMergingConstants.UCTE_FORMAT;
 import static com.farao_community.farao.ce_merging.common.util.FileStorageUtils.saveArtifactFileWithWriter;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.getNodeName;
-import static com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa.PisaNamingStrategy.FFG_NODE_NAME_PATTERN;
-import static com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa.PisaNamingStrategy.XPI_NODE_NAME_PATTERN;
+import static com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa.PisaNamingStrategy.FORMER_FR_NODE_REGEX;
+import static com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa.PisaNamingStrategy.FUTURE_ITA_NODE_REGEX;
 import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.CGM_FILE_AFTER_PISA_RENAMING;
 import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.TOPOLOGICAL_MERGE_FILE;
 
@@ -105,7 +106,7 @@ public class PisaService {
     }
 
     public static boolean willBecomeItalianNode(final String node) {
-        return XPI_NODE_NAME_PATTERN.matcher(node).matches();
+        return nodeNameMatches(node, FUTURE_ITA_NODE_REGEX);
     }
 
     public static boolean willBecomeFrenchXnode(final Terminal terminal) {
@@ -113,7 +114,11 @@ public class PisaService {
     }
 
     private static boolean willBecomeFrenchXnode(final String nodeName) {
-        return FFG_NODE_NAME_PATTERN.matcher(nodeName).matches();
+        return nodeNameMatches(nodeName, FORMER_FR_NODE_REGEX);
+    }
+
+    protected static boolean nodeNameMatches(final String nodeName, final String regex) {
+        return Pattern.compile(regex).matcher(nodeName).matches();
     }
 
 }
