@@ -51,7 +51,7 @@ Before exporting the CGM, this step changes the setpoints of generators and load
 
 With the current loadflow parameters, the distribution is done proportionally with generators setpoints. 
 
-We then export the CGM as an UCT file.
+We then export the CGM as an UCT file, passing the name of a post-processor that will enhance the CGM with [Italian nodes information](/doc/hourly_task/step_details/itaBz.md).
 
 ## CGM net positions calculation
 

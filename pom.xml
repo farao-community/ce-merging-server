@@ -27,7 +27,7 @@
     <properties>
         <sonar.exclusions>**/resources/**</sonar.exclusions>
         <org.mapstruct.version>1.6.3</org.mapstruct.version>
-        <powsybl.core.version>7.4.2</powsybl.core.version>
+        <powsybl.core.version>7.5.0-RC1</powsybl.core.version>
         <powsybl.entsoe.version>3.4.0</powsybl.entsoe.version>
         <powsybl.open-loadflow.version>2.4.0</powsybl.open-loadflow.version>
         <powsybl.open-rao.version>7.5.0</powsybl.open-rao.version>
