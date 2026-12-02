@@ -7,7 +7,7 @@ To achieve this, the chosen solution was to have these in the CGM, using the hea
 
 ![Italian bidding zones UCTE example](itaBzUcte.png)
 
-In the **#ZIT** block, every node between the first and last defined in the comment are defined as part of the corresponding bidding zone, hence the need to reorder these because it wouldn't work with standard (alphanumerical) ordering.
+In the **##ZIT** block, every node between the first and last defined in the comment are defined as part of the corresponding bidding zone, hence the need to reorder these because it wouldn't work with standard (alphanumerical) ordering.
 
 ## Implementation
 To do this, we use a [UCTE export post-processor](https://powsybl.readthedocs.io/projects/powsybl-core/en/latest/grid_exchange_formats/ucte/export.html#options) that we pass in a call to [*Network::write*](https://javadoc.io/doc/com.powsybl/powsybl-core/latest/com/powsybl/iidm/network/Network.html#write(com.powsybl.iidm.network.ExportersLoader,java.lang.String,java.util.Properties,com.powsybl.commons.datasource.DataSource)).
@@ -27,4 +27,4 @@ To have the information we need in the **Network**, we first assign to each node
 
 We then generate the required information in the aforementioned format. 
 
-The node ordering compares firstly the bidding zone, then use the natural order; if there is no associated bidding zone ( $⇔$ node wasn't in the input file), it goes to the **UNMAPPED** section.
+For the **##ZIT**  block, node ordering compares firstly the bidding zone, then use the natural order; if there is no associated bidding zone ( $⇔$ node wasn't in the input file), it goes to the **UNMAPPED** section. For other countries, there's no change.
