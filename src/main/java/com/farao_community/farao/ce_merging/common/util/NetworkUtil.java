@@ -55,7 +55,8 @@ public final class NetworkUtil {
     }
 
     @Nullable
-    public static Generator getBusGenerator(final String busId, final Network network) {
+    public static Generator getBusGenerator(final String busId,
+                                            final Network network) {
         final String generatorId = busId + "_generator";
         return network.getGenerator(generatorId);
     }
@@ -65,14 +66,6 @@ public final class NetworkUtil {
                                             final int endIndex) {
         // 1 because we replace the first character (= country identifier) with the country one
         return countryCode.getUcteCode() + previousElementId.substring(1, endIndex);
-    }
-
-    public static Double getTerminalFlow(final Terminal terminal) {
-        return terminal.isConnected() ? zeroIfNaN(terminal.getP()) : 0;
-    }
-
-    public static double getLineFlow(final Line line) {
-        return (getTerminalFlow(line.getTerminal1()) - getTerminalFlow(line.getTerminal2())) / 2;
     }
 
     /*-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -94,7 +87,7 @@ public final class NetworkUtil {
         return branch -> branch.getId().contains(nodeId);
     }
 
-    public static Predicate<Identifiable> matches(final String idRegex) {
+    public static Predicate<Identifiable> isIdentifiedBy(final String idRegex) {
         final Pattern idPattern = Pattern.compile(idRegex);
         return identifiable -> idPattern.matcher(identifiable.getId()).matches();
     }
@@ -211,7 +204,16 @@ public final class NetworkUtil {
         };
     }
 
-    public static String getVlIdOnSide(final Branch<?> branch, final TwoSides side) {
+    public static Double getTerminalFlow(final Terminal terminal) {
+        return terminal.isConnected() ? zeroIfNaN(terminal.getP()) : 0;
+    }
+
+    public static double getLineFlow(final Line line) {
+        return (getTerminalFlow(line.getTerminal1()) - getTerminalFlow(line.getTerminal2())) / 2;
+    }
+
+    public static String getVlIdOnSide(final Branch<?> branch,
+                                       final TwoSides side) {
         return branch.getTerminal(side).getVoltageLevel().getId();
     }
 

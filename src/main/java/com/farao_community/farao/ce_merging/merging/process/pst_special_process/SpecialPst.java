@@ -51,7 +51,7 @@ public enum SpecialPst {
     }
 
     public boolean matches(final Identifiable<?> identifiable) {
-        return NetworkUtil.matches(idRegex).test(identifiable);
+        return NetworkUtil.isIdentifiedBy(idRegex).test(identifiable);
     }
 
     public TwoWindingsTransformer findInNetwork(final Network network) {

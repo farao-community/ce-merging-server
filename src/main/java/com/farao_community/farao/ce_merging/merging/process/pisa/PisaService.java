@@ -91,20 +91,20 @@ public class PisaService {
         }
 
         CURRENT_TO_FUTURE_ITA_HUBS.forEach((current, future) -> {
-            italyNetPosition.removeVirtualHubFlow(getPisaBoundaryP0(current, IT, task));
-            italyNetPosition.getVirtualHubsExchanges().put(future, -getPisaBoundaryP0(current, FR, task));
+            italyNetPosition.removeVirtualHubFlow(getPisaFlow(current, IT, task));
+            italyNetPosition.getVirtualHubsExchanges().put(future, -getPisaFlow(current, FR, task));
             italyNetPosition.getVirtualHubsExchanges().remove(current);
         });
 
         CURRENT_TO_FUTURE_FR_HUBS.forEach((current, future) -> {
-            final double ffgToXpi = getPisaBoundaryP0(current, FR, task);
+            final double ffgToXpi = getPisaFlow(current, FR, task);
             italyNetPosition.addVirtualHubFlow(ffgToXpi);
             franceNetPosition.getVirtualHubsExchanges().put(future, ffgToXpi);
             franceNetPosition.getVirtualHubsExchanges().remove(current);
         });
     }
 
-    private static double getPisaBoundaryP0(final String pisaNode, final Country country, final MergingTask task) {
+    private static double getPisaFlow(final String pisaNode, final Country country, final MergingTask task) {
         return task.getPreTreatedOrInputIgm(country).getBoundaryLineStream()
                 .filter(isPairedWith(pisaNode).and(isInCountry(country)))
                 .findFirst()
