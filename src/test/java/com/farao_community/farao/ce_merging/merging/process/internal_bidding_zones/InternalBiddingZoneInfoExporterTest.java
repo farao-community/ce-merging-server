@@ -46,12 +46,11 @@ class InternalBiddingZoneInfoExporterTest {
         final Path exportedCgmPath = tempDir.resolve("ita_fictive_with_bidding_zones.uct");
         task.getOutputs().getCgm().setPath(exportedCgmPath.toString());
         final Properties parameters = new Properties();
-        parameters.setProperty(UcteExporter.POST_PROCESSORS, InternalBiddingZoneInfoExporter.NAME);
+        parameters.put(UcteExporter.POST_PROCESSORS, InternalBiddingZoneInfoExporter.NAME);
         task.getArtifact(ArtifactType.CGM_FILE_AFTER_PST, Network.class)
                 .write(CeMergingConstants.UCTE_FORMAT, parameters, Path.of(task.getOutputs().getCgm().getPath()));
 
         final String exportResult = Files.readString(exportedCgmPath);
-        System.out.println(exportResult);
         assertTrue(exportResult.contains("Bidding zones grouped in nodes of IT:"));
     }
 

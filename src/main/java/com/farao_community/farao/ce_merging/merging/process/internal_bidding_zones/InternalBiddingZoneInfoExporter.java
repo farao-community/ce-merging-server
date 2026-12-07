@@ -82,7 +82,8 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
         comments.addFirst(getHeaderComment(nodeCountByBz));
     }
 
-    private String getBiddingZoneComment(final String biddingZone, final List<Bus> buses) {
+    private String getBiddingZoneComment(final String biddingZone,
+                                         final List<Bus> buses) {
         return "%s %d Nodes First Node: %s, Last Node: %s".formatted(
                 biddingZone, buses.size(), buses.getFirst(), buses.getLast()
         );
@@ -123,18 +124,18 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
                 .forEach(biddingZone -> feedBiddingZoneInfo(biddingZone, network));
     }
 
-    private static void feedBiddingZoneInfo(final BiddingZoneType biddingZone, final Network network) {
+    private static void feedBiddingZoneInfo(final BiddingZoneType biddingZone,
+                                            final Network network) {
         biddingZone.getNodeName().stream()
                 .map(ValueElementType::getV)
                 .map(network.getBusBreakerView()::getBus)
                 .forEach(bus -> bus.setProperty(INTERNAL_BIDDING_ZONE_PROPERTY_KEY, biddingZone.getArea().getV()));
     }
 
-    private static boolean appliesToDate(final BiddingZoneType biddingZone, final OffsetDateTime offsetDateTime) {
+    private static boolean appliesToDate(final BiddingZoneType biddingZone,
+                                         final OffsetDateTime offsetDateTime) {
         return Interval.parse(biddingZone.getTimeInterval().getV())
                 .contains(offsetDateTime.toInstant());
     }
-
-
 
 }
