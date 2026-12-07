@@ -5,13 +5,12 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-package com.farao_community.farao.ce_merging.merging.process.pisa;
+package com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa;
 
 import com.farao_community.farao.ce_merging.common.config.CeMergingConfiguration;
 import com.farao_community.farao.ce_merging.common.model.netpositions.NetPositions;
 import com.farao_community.farao.ce_merging.common.model.netpositions.NetPositionsResults;
 import com.farao_community.farao.ce_merging.common.model.netpositions.NetPositionsValues;
-import com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa.PisaService;
 import com.farao_community.farao.ce_merging.merging.task.entities.Inputs;
 import com.farao_community.farao.ce_merging.merging.task.entities.MergingTask;
 import com.powsybl.iidm.network.BoundaryLine;
@@ -62,6 +61,7 @@ class PisaServiceTest {
         final PisaService service = new PisaService(configuration);
         service.displacePisaNodes(task);
 
+        assertThat(task.getArtifacts().getFile(CGM_FILE_AFTER_PISA_RENAMING)).isNotNull();
         final Network cgm = task.getArtifact(CGM_FILE_AFTER_PISA_RENAMING, Network.class);
 
         NetworkAssert.assertThat(cgm)
@@ -84,8 +84,8 @@ class PisaServiceTest {
     @Test
     void shouldRemovePiSaFromItalianNps() {
         final MergingTask task = mock(MergingTask.class);
-        final Network mockItaPisa = mockPisaBorder(IT, -20, -20);
-        final Network mockFrPisa = mockPisaBorder(FR, 30, 30);
+        final Network mockItaPisa = mockNetworkWithPisaBoundaryLines(IT, -20, -20);
+        final Network mockFrPisa = mockNetworkWithPisaBoundaryLines(FR, 30, 30);
         when(task.getPreTreatedOrInputIgm(IT)).thenReturn(mockItaPisa);
         when(task.getPreTreatedOrInputIgm(FR)).thenReturn(mockFrPisa);
 
@@ -125,9 +125,9 @@ class PisaServiceTest {
                 .doesNotContainKeys(IT_FR_OLD1, IT_FR_OLD2);
     }
 
-    private Network mockPisaBorder(final Country country,
-                                   final double pisa1P0,
-                                   final double pisa2P0) {
+    private Network mockNetworkWithPisaBoundaryLines(final Country country,
+                                                     final double pisa1P0,
+                                                     final double pisa2P0) {
         final Network network = mock(Network.class);
         final BoundaryLine xpiGi11 = mockBoundaryLine(IT_FR_OLD1, pisa1P0, country);
         final BoundaryLine xpiGi12 = mockBoundaryLine(IT_FR_OLD2, pisa2P0, country);
