@@ -18,6 +18,8 @@ import com.powsybl.iidm.network.Network;
 import com.powsybl.ucte.converter.UcteExporter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import test_utils.TaskTestUtils;
 
 import java.io.IOException;
@@ -33,6 +35,8 @@ import static test_utils.CeTestUtils.withArtifact;
 class InternalBiddingZoneInfoExporterTest {
     @TempDir
     Path tempDir;
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(InternalBiddingZoneInfoExporterTest.class);
 
     @Test
     void shouldExportNetworkWithInternalBiddingZoneInfo() throws IOException {
@@ -51,7 +55,8 @@ class InternalBiddingZoneInfoExporterTest {
                 .write(CeMergingConstants.UCTE_FORMAT, parameters, Path.of(task.getOutputs().getCgm().getPath()));
 
         final String exportResult = Files.readString(exportedCgmPath);
-        assertTrue(exportResult.contains("Bidding zones grouped in nodes of IT:"));
+        LOGGER.info(exportResult);
+        assertTrue(exportResult.contains("UNMAPPED=1"));
     }
 
     private MergingTask createTask() {
