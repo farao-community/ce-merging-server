@@ -6,9 +6,9 @@
  */
 package com.farao_community.farao.ce_merging.merging.process.naming_strategy.monita;
 
+import com.powsybl.iidm.network.BoundaryLine;
 import com.powsybl.iidm.network.Branch;
 import com.powsybl.iidm.network.Bus;
-import com.powsybl.iidm.network.BoundaryLine;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.Switch;
 import com.powsybl.ucte.converter.NamingStrategy;

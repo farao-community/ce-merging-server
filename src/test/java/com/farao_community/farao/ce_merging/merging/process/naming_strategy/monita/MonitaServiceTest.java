@@ -126,7 +126,7 @@ class MonitaServiceTest {
             when(network.getBoundaryLineStream()).thenAnswer(i -> Stream.of(monita1, monita2));
 
             // when :
-            MonitaService.postTreatmentForMonita(task, results);
+            MonitaService.fixMonitaNetPositions(task, results);
 
             // then :
             assertEquals(0, italyNetPos.getGlobalNetPosition().getWithVirtualHubs());
