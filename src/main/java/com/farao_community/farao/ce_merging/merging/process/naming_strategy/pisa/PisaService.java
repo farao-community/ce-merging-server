@@ -4,7 +4,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-package com.farao_community.farao.ce_merging.merging.process.pisa;
+package com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa;
 
 import com.farao_community.farao.ce_merging.common.config.CeMergingConfiguration;
 import com.farao_community.farao.ce_merging.common.exception.CeMergingException;
@@ -34,8 +34,8 @@ import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.getNo
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isInCountry;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isInOutage;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isPairedWith;
-import static com.farao_community.farao.ce_merging.merging.process.naming_strategy.PisaNamingStrategy.FFG_NODE_NAME_PATTERN;
-import static com.farao_community.farao.ce_merging.merging.process.naming_strategy.PisaNamingStrategy.XPI_NODE_NAME_PATTERN;
+import static com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa.PisaNamingStrategy.FFG_NODE_NAME_PATTERN;
+import static com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa.PisaNamingStrategy.XPI_NODE_NAME_PATTERN;
 import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.CGM_FILE_AFTER_PISA_RENAMING;
 import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.TOPOLOGICAL_MERGE_FILE;
 import static com.powsybl.iidm.network.Country.FR;
@@ -44,12 +44,17 @@ import static org.apache.commons.lang3.ObjectUtils.anyNull;
 
 @Service
 public class PisaService {
-    private final CeMergingConfiguration configuration;
-    private static final Map<String, String> CURRENT_TO_FUTURE_ITA_HUBS = Map.of("XPI_GI11", "XFG.IL11",
-                                                                             "XPI_GI12", "XFG.IL13");
 
-    private static final Map<String, String> CURRENT_TO_FUTURE_FR_HUBS = Map.of("XPI_GI11", "XFG.IL12",
-                                                                                 "XPI_GI12", "XFG.IL14");
+    private static final String PISA_1 = "XPI_GI11";
+    private static final String PISA_2 = "XPI_GI12";
+
+    private static final Map<String, String> CURRENT_TO_FUTURE_ITA_HUBS = Map.of(PISA_1, "XFG.IL11",
+                                                                             PISA_2, "XFG.IL13");
+
+    private static final Map<String, String> CURRENT_TO_FUTURE_FR_HUBS = Map.of(PISA_1, "XFG.IL12",
+                                                                                 PISA_2, "XFG.IL14");
+
+    private final CeMergingConfiguration configuration;
 
     public PisaService(final CeMergingConfiguration configuration) {
         this.configuration = configuration;
@@ -97,9 +102,9 @@ public class PisaService {
         });
 
         CURRENT_TO_FUTURE_FR_HUBS.forEach((current, future) -> {
-            final double ffgToXpi = getPisaFlow(current, FR, task);
-            italyNetPosition.addVirtualHubFlow(ffgToXpi);
-            franceNetPosition.getVirtualHubsExchanges().put(future, ffgToXpi);
+            final double flowFrToIt = getPisaFlow(current, FR, task);
+            italyNetPosition.addVirtualHubFlow(flowFrToIt);
+            franceNetPosition.getVirtualHubsExchanges().put(future, flowFrToIt);
             franceNetPosition.getVirtualHubsExchanges().remove(current);
         });
     }

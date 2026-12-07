@@ -6,7 +6,7 @@
  */
 package com.farao_community.farao.ce_merging.merging.process.pisa;
 
-import com.farao_community.farao.ce_merging.merging.process.naming_strategy.PisaNamingStrategy;
+import com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa.PisaNamingStrategy;
 import com.powsybl.iidm.network.BoundaryLine;
 import com.powsybl.iidm.network.Branch;
 import com.powsybl.iidm.network.Bus;

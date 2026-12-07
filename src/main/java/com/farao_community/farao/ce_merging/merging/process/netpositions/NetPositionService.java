@@ -12,8 +12,8 @@ import com.farao_community.farao.ce_merging.common.model.netpositions.NetPositio
 import com.farao_community.farao.ce_merging.common.model.netpositions.NetPositionsResults;
 import com.farao_community.farao.ce_merging.common.util.LogsCustomisationUtils;
 import com.farao_community.farao.ce_merging.merging.post_process.merging_supervisor_logs.MergingStep;
-import com.farao_community.farao.ce_merging.merging.process.monita.MonitaService;
-import com.farao_community.farao.ce_merging.merging.process.pisa.PisaService;
+import com.farao_community.farao.ce_merging.merging.process.naming_strategy.monita.MonitaService;
+import com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa.PisaService;
 import com.farao_community.farao.ce_merging.merging.task.MergingTaskRepository;
 import com.farao_community.farao.ce_merging.merging.task.entities.Artifacts;
 import com.farao_community.farao.ce_merging.merging.task.entities.IgmData;
@@ -90,7 +90,7 @@ public class NetPositionService {
             saveArtifactFile(IGMS_NET_POSITIONS_FILE, netPositionsFile, task, configuration);
             tasksRepository.save(task);
         } catch (final Exception e) {
-            String errorMessage = String.format("Initial net positions calculation failed for task %d with target date %s, cause: %s", task.getId(), task.getInputs().getTargetDate(), e.getMessage());
+            final String errorMessage = String.format("Initial net positions calculation failed for task %d with target date %s, cause: %s", task.getId(), task.getInputs().getTargetDate(), e.getMessage());
             LOGGER.error(errorMessage);
             throw new CeMergingException(errorMessage, e);
         }
