@@ -321,7 +321,7 @@
         <!-- RUNTIME DEPENDENCIES -->
         <dependency>
             <groupId>org.postgresql</groupId>
-            <artifactId>postgresql</artifactId><!-- Driver is needed at runtime -->
+            <artifactId>postgresql</artifactId>
         </dependency>
         <dependency>
             <groupId>org.glassfish.jaxb</groupId>

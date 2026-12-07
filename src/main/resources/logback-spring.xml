@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
 
+    <springProperty scope="context" name="application_name" source="spring.application.name"/>
+
     <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
             <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
         </encoder>
     </appender>
 
-    <appender name="DBAppPostgreSQL" class="ch.qos.logback.classic.db.DBAppender">
+    <appender name="DB" class="ch.qos.logback.classic.db.DBAppender">
         <connectionSource class="ch.qos.logback.core.db.DataSourceConnectionSource">
                 <driverClass>org.postgresql.Driver</driverClass>
                 <url>jdbc:postgresql://merging-postgres:5432/</url>
@@ -20,6 +22,7 @@
 
     <root level="INFO">
         <appender-ref ref="STDOUT"/>
+        <appender-ref ref="DB"/>
     </root>
 
     <logger name="org.springframework" level="OFF"/>
