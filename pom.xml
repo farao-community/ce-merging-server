@@ -320,9 +320,8 @@
 
         <!-- RUNTIME DEPENDENCIES -->
         <dependency>
-            <groupId>com.h2database</groupId>
-            <artifactId>h2</artifactId>
-            <scope>runtime</scope>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId><!-- Driver is needed at runtime -->
         </dependency>
         <dependency>
             <groupId>org.glassfish.jaxb</groupId>
@@ -392,6 +391,11 @@
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>
