@@ -7,6 +7,17 @@
         </encoder>
     </appender>
 
+    <appender name="DBAppPostgreSQL" class="ch.qos.logback.classic.db.DBAppender">
+        <connectionSource class="ch.qos.logback.core.db.DataSourceConnectionSource">
+                <driverClass>org.postgresql.Driver</driverClass>
+                <url>jdbc:postgresql://merging-postgres:5432/</url>
+                <user>postgres</user>
+                <password>merging-password</password>
+        </connectionSource>
+        <sqlDialect class="ch.qos.logback.core.db.dialect.PostgreSQLDialect" />
+        <insertHeaders>true</insertHeaders>
+    </appender>
+
     <root level="INFO">
         <appender-ref ref="STDOUT"/>
     </root>
