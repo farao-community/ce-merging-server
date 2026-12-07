@@ -9,10 +9,6 @@ package com.farao_community.farao.ce_merging.merging.task.dto;
 import com.farao_community.farao.ce_merging.common.json_api.JsonApiData;
 import com.farao_community.farao.ce_merging.merging.task.enums.TaskStatus;
 
-/**
- * WARNING: this class is used by the merging supervisor (EMERGE).
- * Please contact them to check compatibility if any modification is needed
- */
 public class MergingTaskDto implements JsonApiData {
 
     private static final String TYPE = "merging-task";
@@ -20,6 +16,7 @@ public class MergingTaskDto implements JsonApiData {
     private Long id;
     private String name;
     private TaskStatus status;
+    private String statusDetail;
     private InputsDto inputs;
     private ConfigurationsDto configurations;
     private OutputsDto outputs;
@@ -85,5 +82,13 @@ public class MergingTaskDto implements JsonApiData {
 
     public void setArtifacts(final ArtifactsDto artifacts) {
         this.artifacts = artifacts;
+    }
+
+    public String getStatusDetail() {
+        return statusDetail;
+    }
+
+    public void setStatusDetail(String statusDetail) {
+        this.statusDetail = statusDetail;
     }
 }
