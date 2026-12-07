@@ -7,13 +7,19 @@
 
 package com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones;
 
+import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.BiddingZoneType;
+import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.BiddingZoneUCTEDocument;
+import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.ValueElementType;
+import com.google.auto.service.AutoService;
 import com.powsybl.iidm.network.Bus;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.ucte.converter.UcteExportPostProcessor;
 import com.powsybl.ucte.converter.UcteExporterContext;
 import com.powsybl.ucte.network.UcteNetwork;
 import com.powsybl.ucte.network.UcteNode;
+import org.threeten.extra.Interval;
 
+import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -29,6 +35,7 @@ import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.joining;
 import static java.util.stream.Collectors.toMap;
 
+@AutoService(UcteExportPostProcessor.class)
 public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor {
 
     public static final String NAME = "ITA-BZ-POST-PROCESSOR";
@@ -107,5 +114,27 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
                              final Map<String, String> bzByNodeName) {
         return bzByNodeName.get(node.getCode().toString());
     }
+
+    public static void feedBiddingZonesInfo(final Network network,
+                                            final BiddingZoneUCTEDocument biddingZoneData,
+                                            final OffsetDateTime taskTargetDate) {
+        biddingZoneData.getBiddingZones().getBiddingZone().stream()
+                .filter(biddingZone -> appliesToDate(biddingZone, taskTargetDate))
+                .forEach(biddingZone -> feedBiddingZoneInfo(biddingZone, network));
+    }
+
+    private static void feedBiddingZoneInfo(final BiddingZoneType biddingZone, final Network network) {
+        biddingZone.getNodeName().stream()
+                .map(ValueElementType::getV)
+                .map(network.getBusBreakerView()::getBus)
+                .forEach(bus -> bus.setProperty(INTERNAL_BIDDING_ZONE_PROPERTY_KEY, biddingZone.getArea().getV()));
+    }
+
+    private static boolean appliesToDate(final BiddingZoneType biddingZone, final OffsetDateTime offsetDateTime) {
+        return Interval.parse(biddingZone.getTimeInterval().getV())
+                .contains(offsetDateTime.toInstant());
+    }
+
+
 
 }

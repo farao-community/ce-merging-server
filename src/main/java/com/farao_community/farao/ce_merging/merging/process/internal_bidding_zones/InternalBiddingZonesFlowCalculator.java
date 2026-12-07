@@ -9,17 +9,14 @@ package com.farao_community.farao.ce_merging.merging.process.internal_bidding_zo
 
 import com.farao_community.farao.ce_merging.common.util.JaxbUtils;
 import com.farao_community.farao.ce_merging.merging.task.entities.MergingTask;
-import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.BiddingZoneType;
 import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.BiddingZoneUCTEDocument;
 import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.BranchType;
 import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.InternalTieLineType;
-import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.ValueElementType;
 import com.powsybl.iidm.network.Line;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.loadflow.LoadFlow;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.threeten.extra.Interval;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -29,44 +26,25 @@ import static com.farao_community.farao.ce_merging.common.util.LoadFlowUtils.run
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.getLineFlow;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.getVlIdOnSide;
 import static com.farao_community.farao.ce_merging.common.util.StreamsUtils.distinctByKey;
-import static com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.ItalianBiddingZone.INTERNAL_BIDDING_ZONE_PROPERTY_KEY;
 import static com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.ItalianBiddingZone.lineJoinsZones;
 import static com.powsybl.iidm.network.TwoSides.ONE;
 import static com.powsybl.iidm.network.TwoSides.TWO;
 
-public class InternalBiddingZonesManager {
-    private static final Logger LOGGER = LoggerFactory.getLogger(InternalBiddingZonesManager.class);
+public class InternalBiddingZonesFlowCalculator {
+    private static final Logger LOGGER = LoggerFactory.getLogger(InternalBiddingZonesFlowCalculator.class);
     private final BiddingZoneUCTEDocument biddingZoneData;
     private final Network cgm;
     private final MergingTask task;
     private final Supplier<LoadFlow.Runner> loadFlowRunnerSupplier;
 
-    public InternalBiddingZonesManager(final MergingTask task,
-                                       final Supplier<LoadFlow.Runner> loadFlowRunnerSupplier) {
+    public InternalBiddingZonesFlowCalculator(final MergingTask task,
+                                              final Supplier<LoadFlow.Runner> loadFlowRunnerSupplier) {
         this.task = task;
         this.loadFlowRunnerSupplier = loadFlowRunnerSupplier;
         this.biddingZoneData = JaxbUtils.readFromPath(BiddingZoneUCTEDocument.class,
                                                       task.getInputs().getInternalBiddingZones().getPath());
         this.cgm = Network.read(task.getOutputs().getCgm().getPath());
 
-    }
-
-    public void feedBiddingZonesInfo() {
-        biddingZoneData.getBiddingZones().getBiddingZone().stream()
-                .filter(this::appliesToTask)
-                .forEach(this::feedBiddingZoneInfo);
-    }
-
-    private void feedBiddingZoneInfo(final BiddingZoneType biddingZone) {
-        biddingZone.getNodeName().stream()
-                .map(ValueElementType::getV)
-                .map(cgm.getBusBreakerView()::getBus)
-                .forEach(bus -> bus.setProperty(INTERNAL_BIDDING_ZONE_PROPERTY_KEY, biddingZone.getArea().getV()));
-    }
-
-    private boolean appliesToTask(final BiddingZoneType biddingZone) {
-        return Interval.parse(biddingZone.getTimeInterval().getV())
-                .contains(task.getTargetDate().toInstant());
     }
 
     public double getTotalFlow(final ItalianBiddingZone bzFrom,
