@@ -76,9 +76,10 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
         final Map<String, Integer> nodeCountByBz = new TreeMap<>();
 
         nodesByBz.forEach((biddingZone, buses) -> {
+            final int count = buses.size();
             comments.add("%s %d Nodes First Node: %s, Last Node: %s"
-                                 .formatted(biddingZone, buses.size(), buses.getFirst(), buses.getLast()));
-            nodeCountByBz.put(biddingZone, buses.size());
+                                 .formatted(biddingZone, count, buses.getFirst(), buses.getLast()));
+            nodeCountByBz.put(biddingZone, count);
         });
 
         comments.addFirst("Bidding zones grouped in nodes of IT: " + nodeCountByBz.entrySet()
