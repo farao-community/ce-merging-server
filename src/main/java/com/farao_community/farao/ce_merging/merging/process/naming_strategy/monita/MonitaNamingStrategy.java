@@ -22,7 +22,7 @@ public class MonitaNamingStrategy extends AbstractCeNamingStrategy {
 
     @Override
     protected UcteNodeCode renameNode(final UcteNodeCode ucteNodeCode) {
-        if (nodeNameMatches(ucteNodeCode, MONITA_NODE_NAME_REGEX)) {
+        if (ucteNodeCode.toString().matches(MONITA_NODE_NAME_REGEX)) {
             ucteNodeCode.setUcteCountryCode(XX);
             ucteNodeCode.setBusbar('0');
         }

@@ -30,8 +30,6 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 import static com.farao_community.farao.ce_merging.common.util.StreamsUtils.toTreeList;
-import static com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.ItalianBiddingZone.INTERNAL_BIDDING_ZONE_PROPERTY_KEY;
-import static com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.ItalianBiddingZone.UNMAPPED;
 import static com.powsybl.ucte.network.UcteCountryCode.IT;
 import static java.util.Comparator.naturalOrder;
 import static java.util.function.Function.identity;
@@ -44,6 +42,8 @@ import static java.util.stream.Collectors.toMap;
 public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor {
 
     public static final String ORDER_ITALIAN_NODES_BY_BIDDING_ZONE = "order-italian-nodes-by-bidding-zone";
+    private static final String INTERNAL_BIDDING_ZONE_PROPERTY_KEY = "internalBiddingZone";
+    private static final String UNMAPPED = "UNMAPPED";
 
     @Override
     public String getName() {
