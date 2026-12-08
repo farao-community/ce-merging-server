@@ -9,18 +9,11 @@ package com.farao_community.farao.ce_merging.merging.process.internal_bidding_zo
 
 import com.farao_community.farao.ce_merging.common.CeMergingConstants;
 import com.farao_community.farao.ce_merging.common.util.JaxbUtils;
-import com.farao_community.farao.ce_merging.merging.task.entities.Inputs;
-import com.farao_community.farao.ce_merging.merging.task.entities.MergingTask;
-import com.farao_community.farao.ce_merging.merging.task.entities.Outputs;
-import com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType;
 import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.BiddingZoneUCTEDocument;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.ucte.converter.UcteExporter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import test_utils.TaskTestUtils;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -28,48 +21,50 @@ import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.util.Properties;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static test_utils.CeTestUtils.stringPathOf;
-import static test_utils.CeTestUtils.withArtifact;
 
 class InternalBiddingZoneInfoExporterTest {
     @TempDir
     Path tempDir;
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(InternalBiddingZoneInfoExporterTest.class);
-
+    
     @Test
     void shouldExportNetworkWithInternalBiddingZoneInfo() throws IOException {
-        final MergingTask task = createTask();
 
-        InternalBiddingZoneInfoExporter.feedBiddingZonesInfo(task.getArtifact(ArtifactType.CGM_FILE_AFTER_PST, Network.class),
+        final Network network = Network.read(stringPathOf("internal_bidding_zones/ita_fictive.uct"));
+
+        InternalBiddingZoneInfoExporter.feedBiddingZonesInfo(network,
                                                              JaxbUtils.readFromPath(BiddingZoneUCTEDocument.class,
                                                                                     stringPathOf("internal_bidding_zones/20261003_0030_IT_BZ_UCTE.xml")),
-                                                             task.getTargetDate());
+                                                             OffsetDateTime.parse("2026-10-03T00:30+02:00"));
 
         final Path exportedCgmPath = tempDir.resolve("ita_fictive_with_bidding_zones.uct");
-        task.getOutputs().getCgm().setPath(exportedCgmPath.toString());
         final Properties parameters = new Properties();
         parameters.put(UcteExporter.POST_PROCESSORS, InternalBiddingZoneInfoExporter.NAME);
-        task.getArtifact(ArtifactType.CGM_FILE_AFTER_PST, Network.class)
-                .write(CeMergingConstants.UCTE_FORMAT, parameters, Path.of(task.getOutputs().getCgm().getPath()));
+        network.write(CeMergingConstants.UCTE_FORMAT, parameters, exportedCgmPath);
 
         final String exportResult = Files.readString(exportedCgmPath);
-        LOGGER.info(exportResult);
-        assertTrue(exportResult.contains("UNMAPPED=1"));
+        assertThat(exportResult).contains("Bidding zones grouped in nodes of IT: FICTIVE_Z1=2, FICTIVE_Z2=1, UNMAPPED=1");
+        // cannot test whole file because now date is being written
+        assertThat(exportResult).contains(""" 
+                                                  FICTIVE_Z1 2 Nodes First Node: IA____11, Last Node: IB____11
+                                                  FICTIVE_Z2 1 Nodes First Node: IA____12, Last Node: IA____12
+                                                  UNMAPPED 1 Nodes First Node: IA____21, Last Node: IA____21
+                                                  ##N
+                                                  ##ZIT
+                                                  IA____11 Italia A1    0 2 400.00 10.0000 0.00000 -100.00 0.00000 0.00000 -200.00 100.000 -100.00                               G
+                                                  IB____11 Italia B1    0 0        10.0000 0.00000 0.00000 0.00000
+                                                  IA____12 Italia A2    0 0        10.0000 0.00000 0.00000 0.00000
+                                                  IA____21 Italia A3    0 0        10.0000 0.00000 0.00000 0.00000
+                                                  ##L
+                                                  IA____11 IB____11 1 0 0.5500 1.6800 13.25000   5000 Line A1-B1
+                                                  IA____12 IB____11 1 8 0.5500 1.6800 13.25000   5000 Line A2-B1
+                                                  ##T
+                                                  IA____11 IA____21 1 0 400.0 225.0 5000. 0.5500 1.6800 13.25000 0.0000   5000 Transfo A
+                                                  ##R
+                                                  IA____11 IA____21 1 2.000  7  -3
+                                                  """);
     }
 
-    private MergingTask createTask() {
-        final Inputs inputs = new Inputs();
-        inputs.setTargetDate(OffsetDateTime.parse("2026-10-03T00:30+02:00"));
 
-        final Outputs outputs = new Outputs();
-
-        final MergingTask task = new MergingTask();
-        task.setInputs(inputs);
-        task.setArtifacts(withArtifact(ArtifactType.CGM_FILE_AFTER_PST, "ita_fictive.uct", stringPathOf("internal_bidding_zones") + "/"));
-        task.setOutputs(outputs);
-        TaskTestUtils.setTaskDefaultConfigurations(task);
-        return task;
-    }
 }

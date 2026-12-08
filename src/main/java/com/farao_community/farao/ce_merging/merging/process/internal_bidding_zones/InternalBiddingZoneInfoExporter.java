@@ -21,10 +21,11 @@ import org.threeten.extra.Interval;
 
 import java.time.OffsetDateTime;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
+import java.util.function.Function;
 
 import static com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.ItalianBiddingZone.INTERNAL_BIDDING_ZONE_PROPERTY_KEY;
 import static com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.ItalianBiddingZone.UNMAPPED;
@@ -33,6 +34,8 @@ import static java.util.Comparator.comparing;
 import static java.util.Comparator.naturalOrder;
 import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.joining;
+import static java.util.stream.Collectors.mapping;
+import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toMap;
 
 @AutoService(UcteExportPostProcessor.class)
@@ -50,8 +53,9 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
     }
 
     private Map<String, List<Bus>> nodesByBiddingZone(final Network network) {
-        final Map<String, List<Bus>> busesByBiddingZone = network.getBusBreakerView().getBusStream()
-                .collect(groupingBy(InternalBiddingZoneInfoExporter::getZone));
+        final TreeMap<String, List<Bus>> busesByBiddingZone = network.getBusBreakerView().getBusStream()
+                .collect(groupingBy(InternalBiddingZoneInfoExporter::getZone, TreeMap::new, mapping(Function.identity(), toList())));
+
         busesByBiddingZone.forEach((bz, buses) -> buses.sort(comparing(Bus::getId)));
 
         return busesByBiddingZone;
@@ -72,7 +76,7 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
                         final UcteExporterContext context) {
         final Map<String, List<Bus>> nodesByBz = nodesByBiddingZone(network);
         final List<String> comments = ucteNetwork.getComments();
-        final Map<String, Integer> nodeCountByBz = new HashMap<>();
+        final Map<String, Integer> nodeCountByBz = new TreeMap<>();
 
         nodesByBz.forEach((biddingZone, buses) -> {
             comments.add(getBiddingZoneComment(biddingZone, buses));
