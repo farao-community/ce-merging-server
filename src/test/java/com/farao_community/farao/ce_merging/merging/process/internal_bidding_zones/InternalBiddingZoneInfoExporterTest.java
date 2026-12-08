@@ -27,7 +27,7 @@ import static test_utils.CeTestUtils.stringPathOf;
 class InternalBiddingZoneInfoExporterTest {
     @TempDir
     Path tempDir;
-    
+
     @Test
     void shouldExportNetworkWithInternalBiddingZoneInfo() throws IOException {
 
@@ -45,7 +45,7 @@ class InternalBiddingZoneInfoExporterTest {
 
         final String exportResult = Files.readString(exportedCgmPath);
         assertThat(exportResult).contains("Bidding zones grouped in nodes of IT: FICTIVE_Z1=2, FICTIVE_Z2=1, UNMAPPED=1");
-        // cannot test whole file because now date is being written
+        // cannot test whole file because current date is being written
         assertThat(exportResult).contains(""" 
                                                   FICTIVE_Z1 2 Nodes First Node: IA____11, Last Node: IB____11
                                                   FICTIVE_Z2 1 Nodes First Node: IA____12, Last Node: IA____12
