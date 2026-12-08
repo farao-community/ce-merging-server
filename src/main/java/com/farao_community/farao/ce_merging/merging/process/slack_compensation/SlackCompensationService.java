@@ -22,7 +22,6 @@ import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.extensions.SlackTerminal;
 import com.powsybl.loadflow.LoadFlow;
 import com.powsybl.loadflow.LoadFlowParameters;
-import com.powsybl.ucte.converter.UcteExporter;
 import com.powsybl.ucte.network.UcteNetwork;
 import com.powsybl.ucte.network.UcteNode;
 import com.powsybl.ucte.network.UcteNodeCode;
@@ -45,8 +44,10 @@ import static com.farao_community.farao.ce_merging.common.util.LoadFlowUtils.get
 import static com.farao_community.farao.ce_merging.common.util.LoadFlowUtils.isConnected;
 import static com.farao_community.farao.ce_merging.common.util.LoadFlowUtils.runLoadFlow;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.zeroIfNaN;
+import static com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.InternalBiddingZoneInfoExporter.ORDER_ITALIAN_NODES_BY_BIDDING_ZONE;
 import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.CGM_FILE_AFTER_PST;
 import static com.powsybl.iidm.network.Country.ES;
+import static com.powsybl.ucte.converter.UcteExporter.POST_PROCESSORS;
 import static com.powsybl.ucte.network.UcteNodeTypeCode.UT;
 
 @Service
@@ -77,7 +78,7 @@ public class SlackCompensationService {
         final Network compensatedNetwork = compensateNetwork(task);
         addSlackNode(compensatedNetwork, task);
         final Properties parameters = new Properties();
-        parameters.put(UcteExporter.POST_PROCESSORS, InternalBiddingZoneInfoExporter.NAME);
+        parameters.put(POST_PROCESSORS, ORDER_ITALIAN_NODES_BY_BIDDING_ZONE);
         final BiddingZoneUCTEDocument internalBzDoc = JaxbUtils.readFromPath(BiddingZoneUCTEDocument.class,
                                                                              task.getInputs().getInternalBiddingZones().getPath());
         InternalBiddingZoneInfoExporter.feedBiddingZonesInfo(compensatedNetwork, internalBzDoc, task.getTargetDate());

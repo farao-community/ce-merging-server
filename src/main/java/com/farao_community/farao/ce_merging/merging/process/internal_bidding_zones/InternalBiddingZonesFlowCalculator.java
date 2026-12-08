@@ -34,13 +34,9 @@ public class InternalBiddingZonesFlowCalculator {
     private static final Logger LOGGER = LoggerFactory.getLogger(InternalBiddingZonesFlowCalculator.class);
     private final BiddingZoneUCTEDocument biddingZoneData;
     private final Network cgm;
-    private final MergingTask task;
-    private final Supplier<LoadFlow.Runner> loadFlowRunnerSupplier;
 
     public InternalBiddingZonesFlowCalculator(final MergingTask task,
                                               final Supplier<LoadFlow.Runner> loadFlowRunnerSupplier) {
-        this.task = task;
-        this.loadFlowRunnerSupplier = loadFlowRunnerSupplier;
         this.biddingZoneData = JaxbUtils.readFromPath(BiddingZoneUCTEDocument.class,
                                                       task.getInputs().getInternalBiddingZones().getPath());
         this.cgm = Network.read(task.getOutputs().getCgm().getPath());
@@ -49,7 +45,6 @@ public class InternalBiddingZonesFlowCalculator {
 
     public double getTotalFlow(final ItalianBiddingZone bzFrom,
                                final ItalianBiddingZone bzTo) {
-
         double sum = 0.0;
 
         final List<InternalTieLineType> internalTieLines = biddingZoneData.getInternalTieLines().getInternalTieLine()
