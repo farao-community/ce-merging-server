@@ -44,12 +44,12 @@ public class InternalBiddingZonesFlowCalculator {
         this.biddingZoneData = JaxbUtils.readFromPath(BiddingZoneUCTEDocument.class,
                                                       task.getInputs().getInternalBiddingZones().getPath());
         this.cgm = Network.read(task.getOutputs().getCgm().getPath());
-
+        runLoadFlow(cgm, loadFlowRunnerSupplier, task.getConfigurations().getLoadFlowParameters());
     }
 
     public double getTotalFlow(final ItalianBiddingZone bzFrom,
                                final ItalianBiddingZone bzTo) {
-        runLoadFlow(cgm, loadFlowRunnerSupplier, task.getConfigurations().getLoadFlowParameters());
+
         double sum = 0.0;
 
         final List<InternalTieLineType> internalTieLines = biddingZoneData.getInternalTieLines().getInternalTieLine()
