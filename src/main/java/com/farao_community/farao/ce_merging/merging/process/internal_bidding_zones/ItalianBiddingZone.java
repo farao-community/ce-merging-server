@@ -10,9 +10,10 @@ package com.farao_community.farao.ce_merging.merging.process.internal_bidding_zo
 import com.farao_community.farao.ce_merging.common.exception.CeMergingException;
 import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.InternalTieLineType;
 
-import java.util.Arrays;
 import java.util.Objects;
 import java.util.function.Predicate;
+
+import static java.util.Arrays.stream;
 
 public enum ItalianBiddingZone {
     INOR("10Y1001A1001A73I"),
@@ -48,16 +49,16 @@ public enum ItalianBiddingZone {
     }
 
     public static ItalianBiddingZone getByEic(final String eic) {
-        return Arrays.stream(values()).filter(bz -> bz.getEic().equals(eic)).findAny()
+        return stream(values()).filter(bz -> bz.getEic().equals(eic)).findAny()
                 .orElseThrow(() -> new CeMergingException("%s does not correspond to an italian bidding zone"));
     }
 
     public static boolean isItalianBiddingZone(final String name) {
-        return Arrays.stream(values()).anyMatch(bz -> bz.name().equals(name));
+        return stream(values()).map(ItalianBiddingZone::name).anyMatch(name::equals);
     }
 
     public static boolean isItalianBiddingZoneEic(final String eic) {
-        return Arrays.stream(values()).anyMatch(bz -> bz.getEic().equals(eic));
+        return stream(values()).map(ItalianBiddingZone::getEic).anyMatch(eic::equals);
     }
 
     private static boolean lineGoesTo(final InternalTieLineType line,

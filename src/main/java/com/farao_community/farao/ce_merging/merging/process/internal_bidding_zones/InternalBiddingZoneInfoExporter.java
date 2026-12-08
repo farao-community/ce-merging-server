@@ -54,7 +54,7 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
         return Optional.ofNullable(bus.getProperty(INTERNAL_BIDDING_ZONE_PROPERTY_KEY)).orElse(UNMAPPED);
     }
 
-    private Map<String, TreeList<Bus>> nodesByBiddingZone(final Network network) {
+    private static Map<String, TreeList<Bus>> nodesByBiddingZone(final Network network) {
         // TreeMap/List to have the bidding zones/nodes printed in alphabetical order
         return network.getBusBreakerView().getBusStream()
                 .collect(groupingBy(InternalBiddingZoneInfoExporter::getZone,
@@ -62,7 +62,7 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
                                     mapping(identity(), toTreeList())));
     }
 
-    private Map<String, String> biddingZoneByNodeName(final Network network) {
+    private static Map<String, String> biddingZoneByNodeName(final Network network) {
         return network.getBusBreakerView().getBusStream()
                 .collect(toMap(Bus::getId, InternalBiddingZoneInfoExporter::getZone));
     }
@@ -100,12 +100,7 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
         // since we order within country blocks, both nodes are in the same country
         // if it is not Italy, N/A
         return (n1, n2) -> n1.getCode().getUcteCountryCode() != IT ? 0
-                : getZoneOf(n1, bzByNodeName).compareTo(getZoneOf(n2, bzByNodeName));
-    }
-
-    private String getZoneOf(final UcteNode node,
-                             final Map<String, String> bzByNodeName) {
-        return bzByNodeName.get(node.getCode().toString());
+                : bzByNodeName.get(n1.getCode().toString()).compareTo(bzByNodeName.get(n2.getCode().toString()));
     }
 
     public static void feedBiddingZonesInfo(final Network network,
