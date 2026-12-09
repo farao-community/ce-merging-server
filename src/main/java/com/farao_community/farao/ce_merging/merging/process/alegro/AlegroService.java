@@ -68,6 +68,15 @@ public class AlegroService {
     }
 
     public void updateAlegroP0(final MergingTask task) {
+        try {
+            doUpdateAlegroP0(task);
+        } catch (Exception e) {
+            LOGGER.error("Error updating Alegro P0 :", e);
+            throw new CeMergingException(e.getMessage(), e);
+        }
+    }
+
+    private void doUpdateAlegroP0(final MergingTask task) {
         LogsCustomisationUtils.setExtraFieldsInLogsMdc(task, MergingStep.ALEGRO);
         final AlegroData alegroData = JsonUtils.read(AlegroData.class, task.getArtifactPath(ArtifactType.ALEGRO_NET_POSITIONS));
         if (alegroData.alegroInOutage()) {
