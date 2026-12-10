@@ -56,7 +56,7 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
         return Optional.ofNullable(bus.getProperty(INTERNAL_BIDDING_ZONE_PROPERTY_KEY)).orElse(UNMAPPED);
     }
 
-    private static Map<String, TreeList<Bus>> nodesByBiddingZone(final Network network) {
+    private static TreeMap<String, TreeList<Bus>> nodesByBiddingZone(final Network network) {
         // TreeMap/List to have the bidding zones/nodes printed in alphabetical order
         return network.getBusBreakerView().getBusStream()
                 .filter(InternalBiddingZoneInfoExporter::isItalian)
@@ -78,9 +78,9 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
     public void process(final Network network,
                         final UcteNetwork ucteNetwork,
                         final UcteExporterContext context) {
-        final Map<String, TreeList<Bus>> nodesByBz = nodesByBiddingZone(network);
+        final TreeMap<String, TreeList<Bus>> nodesByBz = nodesByBiddingZone(network);
         final List<String> comments = ucteNetwork.getComments();
-        final Map<String, Integer> nodeCountByBz = new TreeMap<>();
+        final TreeMap<String, Integer> nodeCountByBz = new TreeMap<>();
 
         nodesByBz.forEach((biddingZone, buses) -> {
             final int count = buses.size();
