@@ -15,6 +15,7 @@ import com.powsybl.iidm.network.Bus;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.ucte.converter.UcteExportPostProcessor;
 import com.powsybl.ucte.converter.UcteExporterContext;
+import com.powsybl.ucte.network.UcteCountryCode;
 import com.powsybl.ucte.network.UcteNetwork;
 import com.powsybl.ucte.network.UcteNode;
 import org.apache.commons.collections4.list.TreeList;
@@ -24,6 +25,7 @@ import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.Consumer;
@@ -57,9 +59,14 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
     private static Map<String, TreeList<Bus>> nodesByBiddingZone(final Network network) {
         // TreeMap/List to have the bidding zones/nodes printed in alphabetical order
         return network.getBusBreakerView().getBusStream()
+                .filter(InternalBiddingZoneInfoExporter::isItalian)
                 .collect(groupingBy(InternalBiddingZoneInfoExporter::getZone,
                                     TreeMap::new,
                                     mapping(identity(), toTreeList())));
+    }
+
+    private static boolean isItalian(final Bus bus) {
+        return bus.getId().startsWith(String.valueOf(UcteCountryCode.IT.getUcteCode()));
     }
 
     private static Map<String, String> biddingZoneByNodeName(final Network network) {
@@ -115,6 +122,7 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
         return biddingZone -> biddingZone.getNodeName().stream()
                 .map(ValueElementType::getV)
                 .map(network.getBusBreakerView()::getBus)
+                .filter(Objects::nonNull)
                 .forEach(bus -> bus.setProperty(INTERNAL_BIDDING_ZONE_PROPERTY_KEY, biddingZone.getArea().getV()));
     }
 
