@@ -12,6 +12,7 @@ import com.farao_community.farao.ce_merging.common.util.NetworkUtil;
 import com.farao_community.farao.ce_merging.merging.post_process.merging_supervisor_logs.MergingStep;
 import com.farao_community.farao.ce_merging.merging.task.entities.MergingTask;
 import com.farao_community.farao.ce_merging.merging.task.entities.SavedFile;
+import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.BiddingZoneUCTEDocument;
 import com.powsybl.commons.report.ReportNodeNoOp;
 import com.powsybl.iidm.network.Generator;
 import com.powsybl.iidm.network.Load;
@@ -32,16 +33,21 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.Optional;
+import java.util.Properties;
 import java.util.function.Supplier;
 
 import static com.farao_community.farao.ce_merging.common.CeMergingConstants.UCTE_FORMAT;
 import static com.farao_community.farao.ce_merging.common.util.FileStorageUtils.save;
+import static com.farao_community.farao.ce_merging.common.util.JaxbUtils.readFromPath;
 import static com.farao_community.farao.ce_merging.common.util.LoadFlowUtils.getComponentMode;
 import static com.farao_community.farao.ce_merging.common.util.LoadFlowUtils.isConnected;
 import static com.farao_community.farao.ce_merging.common.util.LoadFlowUtils.runLoadFlow;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.zeroIfNaN;
+import static com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.InternalBiddingZoneInfoExporter.ORDER_ITALIAN_NODES_BY_BIDDING_ZONE;
+import static com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.InternalBiddingZoneInfoExporter.feedBiddingZonesInfo;
 import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.CGM_FILE_AFTER_PST;
 import static com.powsybl.iidm.network.Country.ES;
+import static com.powsybl.ucte.converter.UcteExporter.POST_PROCESSORS;
 import static com.powsybl.ucte.network.UcteNodeTypeCode.UT;
 
 @Service
@@ -71,10 +77,21 @@ public class SlackCompensationService {
         LogsCustomisationUtils.setExtraFieldsInLogsMdc(task, MergingStep.SLACK_COMPENSATION);
         final Network compensatedNetwork = compensateNetwork(task);
         addSlackNode(compensatedNetwork, task);
+        final Properties parameters = new Properties();
+
+        Optional.ofNullable(task.getInputs().getInternalBiddingZones())
+                .map(SavedFile::getPath)
+                .ifPresent(path -> {
+                    parameters.put(POST_PROCESSORS, ORDER_ITALIAN_NODES_BY_BIDDING_ZONE);
+                    feedBiddingZonesInfo(compensatedNetwork,
+                                         readFromPath(BiddingZoneUCTEDocument.class, path),
+                                         task.getTargetDate());
+                });
+
         final SavedFile cgmFile = save(configuration.getOutputsDirectoryPath(task),
                                        task.getOutputCgmFileName(),
                                        String.format("/tasks/%d/outputs/cgm", task.getId()),
-                                       path -> compensatedNetwork.write(UCTE_FORMAT, null, path));
+                                       path -> compensatedNetwork.write(UCTE_FORMAT, parameters, path));
 
         task.getOutputs().setCgm(cgmFile);
     }
