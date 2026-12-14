@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
+import static com.farao_community.farao.ce_merging.common.CeMergingConstants.COMMA_JOINER;
 import static com.farao_community.farao.ce_merging.common.CeMergingConstants.PARIS_ZONE_ID;
 import static com.farao_community.farao.ce_merging.common.util.FileUtils.getPathInParent;
 import static com.farao_community.farao.ce_merging.merging.task.entities.Configurations.RECESSIVITY_DEFAULT_CONFIGURATION;
@@ -113,7 +114,7 @@ public class RequestMetadataManager {
 
         if (!missingFiles.isEmpty()) {
             FileSystemUtils.deleteRecursively(inputPath);
-            final String message = String.format(MISSING_FILES_ERROR, String.join(", ", missingFiles));
+            final String message = String.format(MISSING_FILES_ERROR, String.join(COMMA_JOINER, missingFiles));
             LOGGER.error(message);
             throw new TaskNotValidException(message);
         }

@@ -15,13 +15,13 @@ import com.powsybl.iidm.network.Bus;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.ucte.converter.UcteExportPostProcessor;
 import com.powsybl.ucte.converter.UcteExporterContext;
-import com.powsybl.ucte.network.UcteCountryCode;
 import com.powsybl.ucte.network.UcteNetwork;
 import com.powsybl.ucte.network.UcteNode;
 import org.apache.commons.collections4.list.TreeList;
 import org.threeten.extra.Interval;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -30,13 +30,15 @@ import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
+import static com.farao_community.farao.ce_merging.common.CeMergingConstants.COMMA_JOINER;
+import static com.farao_community.farao.ce_merging.common.CeMergingConstants.EQUALS;
 import static com.farao_community.farao.ce_merging.common.util.StreamsUtils.toTreeList;
 import static com.powsybl.ucte.network.UcteCountryCode.IT;
 import static java.util.Comparator.naturalOrder;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.groupingBy;
-import static java.util.stream.Collectors.joining;
 import static java.util.stream.Collectors.mapping;
 import static java.util.stream.Collectors.toMap;
 
@@ -46,6 +48,7 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
     public static final String ORDER_ITALIAN_NODES_BY_BIDDING_ZONE = "order-italian-nodes-by-bidding-zone";
     private static final String INTERNAL_BIDDING_ZONE_PROPERTY_KEY = "internalBiddingZone";
     private static final String UNMAPPED = "UNMAPPED";
+    private static final String SUMMARY_PREFIX = "Bidding zones grouped in nodes of IT: ";
 
     @Override
     public String getName() {
@@ -56,22 +59,19 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
         return Optional.ofNullable(bus.getProperty(INTERNAL_BIDDING_ZONE_PROPERTY_KEY)).orElse(UNMAPPED);
     }
 
-    private static TreeMap<String, TreeList<Bus>> nodesByBiddingZone(final Network network) {
-        // TreeMap/List to have the bidding zones/nodes printed in alphabetical order
-        return network.getBusBreakerView().getBusStream()
-                .filter(InternalBiddingZoneInfoExporter::isItalian)
-                .collect(groupingBy(InternalBiddingZoneInfoExporter::getZone,
-                                    TreeMap::new,
-                                    mapping(identity(), toTreeList())));
+    private static Stream<Bus> italianNodes(final Network network) {
+        return network.getBusBreakerView().getBusStream().filter(bus -> bus.getId().charAt(0) == IT.getUcteCode());
     }
 
-    private static boolean isItalian(final Bus bus) {
-        return bus.getId().startsWith(String.valueOf(UcteCountryCode.IT.getUcteCode()));
+    private static TreeMap<String, TreeList<Bus>> nodesByBiddingZone(final Network network) {
+        // TreeMap/List to have the bidding zones/nodes printed in alphabetical order
+        return italianNodes(network).collect(groupingBy(InternalBiddingZoneInfoExporter::getZone,
+                                                        TreeMap::new,
+                                                        mapping(identity(), toTreeList())));
     }
 
     private static Map<String, String> biddingZoneByNodeName(final Network network) {
-        return network.getBusBreakerView().getBusStream()
-                .collect(toMap(Bus::getId, InternalBiddingZoneInfoExporter::getZone));
+        return italianNodes(network).collect(toMap(Bus::getId, InternalBiddingZoneInfoExporter::getZone));
     }
 
     @Override
@@ -79,20 +79,30 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
                         final UcteNetwork ucteNetwork,
                         final UcteExporterContext context) {
         final TreeMap<String, TreeList<Bus>> nodesByBz = nodesByBiddingZone(network);
-        final List<String> comments = ucteNetwork.getComments();
-        final TreeMap<String, Integer> nodeCountByBz = new TreeMap<>();
+        final List<String> comments = new ArrayList<>();
+        final StringBuilder biddingZoneSummary = new StringBuilder(SUMMARY_PREFIX);
 
+        // as we don't know in advance the node count, we save it with each generated comment and add it after
         nodesByBz.forEach((biddingZone, buses) -> {
-            final int count = buses.size();
-            comments.add("%s %d Nodes First Node: %s, Last Node: %s"
-                                 .formatted(biddingZone, count, buses.getFirst(), buses.getLast()));
-            nodeCountByBz.put(biddingZone, count);
+            comments.add(getBiddingZoneDescription(biddingZone, buses));
+            biddingZoneSummary.append(biddingZone).append(EQUALS).append(buses.size()).append(COMMA_JOINER);
         });
 
-        comments.addFirst("Bidding zones grouped in nodes of IT: " + nodeCountByBz.entrySet()
-                .stream()
-                .map(entry -> entry.getKey() + "=" + entry.getValue().toString())
-                .collect(joining(", ")));
+        // we don't want the last ", "
+        if (biddingZoneSummary.length() > 2) {
+            biddingZoneSummary.delete(biddingZoneSummary.length() - 2, biddingZoneSummary.length());
+        }
+
+        comments.addFirst(biddingZoneSummary.toString());
+
+        // 0 to have it before the "generated by powsybl... " bit
+        ucteNetwork.getComments().addAll(0, comments);
+    }
+
+    private String getBiddingZoneDescription(final String biddingZone,
+                                             final List<Bus> buses) {
+        return "%s %d Nodes First Node: %s, Last Node: %s"
+                .formatted(biddingZone, buses.size(), buses.getFirst(), buses.getLast());
     }
 
     @Override
@@ -110,6 +120,12 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
                 : bzByNodeName.get(n1.getCode().toString()).compareTo(bzByNodeName.get(n2.getCode().toString()));
     }
 
+    /**
+     * For nodes mentioned in the italian bidding zone file, feed their bidding zone to the corresponding bus in network
+     * @param network the network to which we want to add the bidding zones information
+     * @param biddingZoneData have bidding zones and their node
+     * @param taskTargetDate to know which entry of file to read
+     */
     public static void feedBiddingZonesInfo(final Network network,
                                             final BiddingZoneUCTEDocument biddingZoneData,
                                             final OffsetDateTime taskTargetDate) {
