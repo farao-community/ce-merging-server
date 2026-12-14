@@ -33,6 +33,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.powsybl.commons.report.ReportNode;
 import com.powsybl.commons.report.TypedValue;
+import com.powsybl.iidm.network.Boundary;
 import com.powsybl.iidm.network.BoundaryLine;
 import com.powsybl.iidm.network.Country;
 import com.powsybl.iidm.network.Line;
@@ -488,8 +489,13 @@ public final class CeTestUtils {
         when(boundaryLine.getP0()).thenReturn(p0);
         when(boundaryLine.getTerminal()).thenReturn(terminal);
         when(terminal.getVoltageLevel()).thenReturn(voltageLevel);
+        when(terminal.isConnected()).thenReturn(true);
         when(voltageLevel.getSubstation()).thenReturn(Optional.of(substation));
         when(substation.getNullableCountry()).thenReturn(country);
+        final Boundary boundary = mock(Boundary.class);
+        when(boundaryLine.getBoundary()).thenReturn(boundary);
+        when(boundary.getP()).thenReturn(p0);
+
         return boundaryLine;
     }
 
@@ -504,5 +510,7 @@ public final class CeTestUtils {
                                 new HashMap<>(),
                                 null);
     }
+
+
 
 }
