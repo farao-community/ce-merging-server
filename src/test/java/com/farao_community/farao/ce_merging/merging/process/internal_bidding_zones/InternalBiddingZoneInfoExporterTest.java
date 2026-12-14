@@ -35,6 +35,11 @@ class InternalBiddingZoneInfoExporterTest {
             FICTIVE_Z2 1 Nodes First Node: IA____12, Last Node: IA____12
             UNMAPPED 1 Nodes First Node: IA____21, Last Node: IA____21
             ##N
+            ##ZFR
+            FA____11 France A1    0 2 400.00 10.0000 0.00000 -100.00 0.00000 0.00000 -200.00 100.000 -100.00                               G
+            FA____12 France A2    0 0        10.0000 0.00000 0.00000 0.00000
+            FA____21 France A3    0 0        10.0000 0.00000 0.00000 0.00000
+            FB____11 France B1    0 0        10.0000 0.00000 0.00000 0.00000
             ##ZIT
             IA____11 Italia A1    0 2 400.00 10.0000 0.00000 -100.00 0.00000 0.00000 -200.00 100.000 -100.00                               G
             IB____11 Italia B1    0 0        10.0000 0.00000 0.00000 0.00000
