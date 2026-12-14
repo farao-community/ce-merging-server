@@ -101,9 +101,9 @@ class NetPositionServiceTest {
         configurations.setLoadFlowParameters(new LoadFlowParameters().setComponentMode(LoadFlowParameters.ComponentMode.ALL_CONNECTED));
 
         final NetPositions netPositions = CountryNetPositionHandler.computeCountryNetPositions(IT, network, configurations);
-
-        assertEquals(100., netPositions.getGlobalNetPosition().getWithVirtualHubs(), VALUE_TOLERANCE);
-        assertEquals(0., netPositions.getGlobalNetPosition().getWithoutVirtualHubs(), VALUE_TOLERANCE);
+        final NetPositionsValues italianNps = netPositions.getGlobalNetPosition();
+        assertEquals(100., italianNps.getWithVirtualHubs(), VALUE_TOLERANCE);
+        assertEquals(0., italianNps.getWithoutVirtualHubs(), VALUE_TOLERANCE);
     }
 
     @Test
