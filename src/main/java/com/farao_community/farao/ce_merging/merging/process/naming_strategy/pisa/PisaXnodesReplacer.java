@@ -19,7 +19,6 @@ import com.powsybl.iidm.network.Substation;
 import com.powsybl.iidm.network.Terminal;
 import com.powsybl.iidm.network.TieLine;
 import com.powsybl.iidm.network.VoltageLevel;
-import com.powsybl.iidm.network.regulation.RegulationMode;
 import com.powsybl.ucte.network.UcteCountryCode;
 
 import java.util.List;
@@ -28,7 +27,6 @@ import java.util.Optional;
 import static com.farao_community.farao.ce_merging.common.CeMergingConstants.BUS_ID_LENGTH;
 import static com.farao_community.farao.ce_merging.common.CeMergingConstants.ELEMENT_NAME_PROPERTY;
 import static com.farao_community.farao.ce_merging.common.CeMergingConstants.LINE_ID_FORMAT;
-import static com.farao_community.farao.ce_merging.common.CeMergingConstants.MAX_FICTITIOUS_P;
 import static com.farao_community.farao.ce_merging.common.CeMergingConstants.SUBSTATION_ID_LENGTH;
 import static com.farao_community.farao.ce_merging.common.CeMergingConstants.VOLTAGE_LEVEL_ID_LENGTH;
 import static com.farao_community.farao.ce_merging.common.CeMergingConstants.XNODES_PREFIX;
@@ -38,6 +36,7 @@ import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.toCou
 import static com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa.PisaService.willBecomeFrenchXnode;
 import static com.powsybl.iidm.network.Country.IT;
 import static com.powsybl.iidm.network.TopologyKind.BUS_BREAKER;
+import static com.powsybl.iidm.network.regulation.RegulationMode.VOLTAGE;
 import static com.powsybl.ucte.network.UcteCountryCode.FR;
 
 public final class PisaXnodesReplacer {
@@ -108,21 +107,13 @@ public final class PisaXnodesReplacer {
                 .setConnectableBus(xNodeId);
 
         Optional.ofNullable(generator)
-                .ifPresentOrElse(generation -> adder.newGeneration()
+                .ifPresent(generation -> adder.newGeneration()
                                          .setMinP(generation.getMinP())
                                          .setMaxP(generation.getMaxP())
                                          .setTargetP(generation.getTargetP())
-                                         .setTargetQ(generation.getLocalTargetQ())
-                                         .setTargetV(generation.getLocalTargetV())
-                                         .setVoltageRegulationOn(generation.isRegulatingWithMode(RegulationMode.VOLTAGE))
-                                         .add(),
-                                 () -> adder.newGeneration() // will be useless in future release : https://github.com/powsybl/powsybl-core/pull/4105
-                                         .setMinP(-MAX_FICTITIOUS_P)
-                                         .setMaxP(MAX_FICTITIOUS_P)
-                                         .setTargetP(0)
-                                         .setTargetQ(0)
-                                         .setTargetV(voltageLevel.getNominalV())
-                                         .setVoltageRegulationOn(false)
+                                         .setLocalTargetQ(generation.getLocalTargetQ())
+                                         .setLocalTargetV(generation.getLocalTargetV())
+                                         .newVoltageRegulation().withRegulating(generation.isRegulatingWithMode(VOLTAGE)).withMode(VOLTAGE).add()
                                          .add());
 
         adder.add();

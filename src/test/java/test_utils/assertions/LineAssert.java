@@ -19,6 +19,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static com.farao_community.farao.ce_merging.common.CeMergingConstants.COMMA_JOINER;
+
 public class LineAssert extends AbstractAssert<LineAssert, Line> {
     protected LineAssert(final Line line) {
         super(line, LineAssert.class);
@@ -61,7 +63,7 @@ public class LineAssert extends AbstractAssert<LineAssert, Line> {
 
         final String allLimits = Stream.concat(actual.getOperationalLimitsGroups1().stream(),
                                                actual.getOperationalLimitsGroups2().stream())
-                .map(OperationalLimitsGroup::getId).collect(Collectors.joining(", "));
+                .map(OperationalLimitsGroup::getId).collect(Collectors.joining(COMMA_JOINER));
 
         limits.forEach((key, value) -> {
             final Optional<OperationalLimitsGroup> group1 = actual.getOperationalLimitsGroup1(key);

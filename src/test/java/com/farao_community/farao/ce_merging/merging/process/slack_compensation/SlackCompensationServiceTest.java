@@ -110,13 +110,13 @@ class SlackCompensationServiceTest {
         when(loadFlowRunnerSupplier.get()).thenReturn(mockRunner);
 
         task1.getConfigurations().setLoadFlowParameters(new LoadFlowParameters());
-        final String busId = "BUS1";
+        final String busId = "F__BUS11";
         final Network cgmBeforeCompensation = Network.create("cgmBeforeCompensation", "source");
 
         final VoltageLevel vl = cgmBeforeCompensation.newVoltageLevel().setId("VL1").setNominalV(225).setTopologyKind(BUS_BREAKER).add();
         vl.getBusBreakerView().newBus().setId(busId).add();
         vl.newLoad().setId(loadId).setBus(busId).setP0(100).setQ0(50).add();
-        vl.newGenerator().setId(generatorId).setBus(busId).setTargetP(100).setTargetQ(50).setMinP(-9999).setMaxP(9999).setVoltageRegulatorOn(false).add();
+        vl.newGenerator().setId(generatorId).setBus(busId).setTargetP(100).setLocalTargetQ(50).setMinP(-9999).setMaxP(9999).newVoltageRegulation().withRegulating(false).add().add();
 
         final Path tempFile = tempDir.resolve(Paths.get(configuration.getArtifactsDirectoryPath(task1), "test_compensate.xiidm"));
         cgmBeforeCompensation.write(XIIDM_FORMAT, null, tempFile);

@@ -76,6 +76,8 @@ public final class CeMergingConstants {
     public static final String DATE_FORMAT = "yyyyMMdd";
     public static final String EMPTY = "";
     public static final String COMMA = ",";
+    public static final String COMMA_JOINER = ", ";
+    public static final String EQUALS = "=";
     public static final String CSV_SEPARATOR = ";";
     public static final String ARROW = "->";
     public static final String STRING_FORMAT = "%s";

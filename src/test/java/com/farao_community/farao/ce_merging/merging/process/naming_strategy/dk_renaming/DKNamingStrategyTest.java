@@ -7,6 +7,7 @@
 package com.farao_community.farao.ce_merging.merging.process.naming_strategy.dk_renaming;
 
 import com.farao_community.farao.ce_merging.common.CeMergingConstants;
+import com.powsybl.commons.report.ReportNode;
 import com.powsybl.iidm.network.BoundaryLine;
 import com.powsybl.iidm.network.Branch;
 import com.powsybl.iidm.network.Bus;
@@ -35,7 +36,7 @@ class DKNamingStrategyTest {
         Network network = mock(Network.class);
         when(network.getProperty(CeMergingConstants.DK_HVDC_XNODES_PROPERTY)).thenReturn(DK_HVDC_XNODES);
         strategy = new DKNamingStrategy();
-        strategy.initializeNetwork(network);
+        strategy.initializeNetwork(network, ReportNode.NO_OP);
     }
 
     @Test

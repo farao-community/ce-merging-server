@@ -6,6 +6,7 @@
  */
 package com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa;
 
+import com.powsybl.commons.report.ReportNode;
 import com.powsybl.iidm.network.BoundaryLine;
 import com.powsybl.iidm.network.Branch;
 import com.powsybl.iidm.network.Bus;
@@ -44,7 +45,7 @@ class PisaNamingStrategyTest {
     @Test
     void shouldInitializeNetworkWithoutError() {
         final Network network = mock(Network.class);
-        assertDoesNotThrow(() -> namingStrategy.initializeNetwork(network));
+        assertDoesNotThrow(() -> namingStrategy.initializeNetwork(network, ReportNode.NO_OP));
     }
 
     @Test
