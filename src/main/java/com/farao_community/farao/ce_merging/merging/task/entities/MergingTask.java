@@ -48,7 +48,7 @@ public class MergingTask implements Serializable {
     private String name;
     @Enumerated(STRING)
     private TaskStatus status = TaskStatus.CREATED;
-    @Column(columnDefinition = "LONGTEXT")
+    @Column(columnDefinition = "TEXT")
     private String statusDetail;
     private String archiveFileOriginalName;
     @Embedded
