@@ -25,7 +25,7 @@ public final class CeMergingConstants {
     }
 
     // app configuration
-    public static final String TAG_VERSION = "1.0.0";
+    public static final String TAG_VERSION = "1.3.0";
     public static final String CE_MERGING_URL = "/ce-merging/";
     public static final String CE_DAILY_MERGING_URL = "/daily-merging/";
     public static final String API_VERSION = "v1";
