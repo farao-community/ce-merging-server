@@ -80,9 +80,10 @@ class NetPositionServiceTest {
     private final NetPositionService service = new NetPositionService(mockMergingTaskRepository(), configuration, loadFlowRunnerSupplier);
 
     @Test
-    void shouldConsiderAnyItMeXnodeAsVirtualHub() {
+    void shouldConsiderItMeXnodeAsVirtualHub() {
         final String pairingKey = "IT_ME_XNODE";
-        final BoundaryLine boundaryLine = mockBoundaryLine("IT_ME_XNODE", -100.0, IT);
+
+        final BoundaryLine boundaryLine = mockBoundaryLine(pairingKey, -100.0, IT);
 
         final Network network = mock(Network.class);
         when(network.getBoundaryLineStream()).thenReturn(Stream.of(boundaryLine));
