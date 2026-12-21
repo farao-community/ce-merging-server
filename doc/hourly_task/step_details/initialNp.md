@@ -27,14 +27,8 @@ Here's how the X-Nodes are counted depending on their presence in config files :
 
 _\* No such X-Node should be encountered in real conditions (merging not allowed by supervisor)_
 
-## Post-process adjustment
-For some HVDCs, post-treatment is necessary because some X-Nodes are to be displaced, which impacts the net position result.
-### PiSa HVDC
-Process detailed in the [PiSa section](/doc/hourly_task/step_details/pisa.md).
-
-### MonIta HVDC
-For the MonIta HVDC, it is because
-Its nodes are all present in the Italian IGM, but we need to have the $XKOTR120$ and $XKOTR220$ nodes in Montenegro's IGM to
+## MonIta HVDC adjustment
+For the MonIta HVDC, post-treatment is necessary because its nodes are all present in the Italian IGM, but we need to have the $XKOTR120$ and $XKOTR220$ nodes in Montenegro's IGM to
 be able to apply the [BCI step](/doc/hourly_task/step_details/bci.md) correctly.
 
 Indeed, as we can see in the reference program file provided in outputs, we have :

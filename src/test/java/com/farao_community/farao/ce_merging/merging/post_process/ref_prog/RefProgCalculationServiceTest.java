@@ -19,6 +19,7 @@ import com.farao_community.farao.ce_merging.global_grid_configurations.services.
 import com.farao_community.farao.ce_merging.global_grid_configurations.services.RegionConfigurationService;
 import com.farao_community.farao.ce_merging.merging.task.MergingTaskRepository;
 import com.farao_community.farao.ce_merging.merging.task.entities.Artifacts;
+import com.farao_community.farao.ce_merging.merging.task.entities.BorderDirectionRecord;
 import com.farao_community.farao.ce_merging.merging.task.entities.Inputs;
 import com.farao_community.farao.ce_merging.merging.task.entities.MergingTask;
 import com.farao_community.farao.ce_merging.merging.task.entities.Outputs;
@@ -38,6 +39,7 @@ import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -97,6 +99,22 @@ class RefProgCalculationServiceTest {
         checkCeExchanges();
         checkNonCeExchanges();
         checkVirtualHubsExchanges();
+    }
+
+    @Test
+    void computeRefProgIgnoresMonitaBorderDirectionsWithMockedFlows() {
+        final List<BorderDirectionRecord> borderDirectionRecords = new ArrayList<>(task.getConfigurations().getBorderDirectionRecords());
+        borderDirectionRecords.add(new BorderDirectionRecord("IT", "ME"));
+        borderDirectionRecords.add(new BorderDirectionRecord("ME", "IT"));
+        task.getConfigurations().setBorderDirectionRecords(borderDirectionRecords);
+
+        refProgCalculationService.computeRefProg(task);
+        final PublicationDocument refProgResult = JaxbUtils.readFromPath(PublicationDocument.class, task.getOutputs().getRefProg().getPath());
+        indexedTimeSeries = indexTimeSeries(refProgResult);
+
+        assertFalse(indexedTimeSeries.containsKey("IT-ME"));
+        assertFalse(indexedTimeSeries.containsKey("ME-IT"));
+        checkNonCeExchanges();
     }
 
     private Map<String, PublicationDocument.PublicationTimeSeries> indexTimeSeries(final PublicationDocument refProgResult) {

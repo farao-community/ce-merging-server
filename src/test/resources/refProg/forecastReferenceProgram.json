@@ -229,5 +229,13 @@
     "areaOutId" : "10Y1001C--00100H",
     "areaInId" : "10YCS-CG-TSO---S",
     "flow" : -20.0
+  }, {
+    "areaOutId" : "10YIT-GRTN-----B",
+    "areaInId" : "10YCS-CG-TSO---S",
+    "flow" : 530.0
+  }, {
+    "areaOutId" : "10YCS-CG-TSO---S",
+    "areaInId" : "10YIT-GRTN-----B",
+    "flow" : 530.0
   } ]
 }
