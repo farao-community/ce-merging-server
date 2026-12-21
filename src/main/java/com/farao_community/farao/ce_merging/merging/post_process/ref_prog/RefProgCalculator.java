@@ -45,6 +45,7 @@ import static com.farao_community.farao.ce_merging.merging.process.internal_bidd
 import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.CGM_NET_POSITIONS_FILE;
 import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.REFERENCE_PROGRAM_FORECAST_FILE;
 import static com.powsybl.iidm.network.Country.IT;
+import static com.powsybl.iidm.network.Country.ME;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
@@ -95,6 +96,12 @@ public final class RefProgCalculator {
         final String borderFrom = mapDk1ToDk(borderDirection.getBorderFrom());
         final String borderTo = mapDk1ToDk(borderDirection.getBorderTo());
         final Optional<VirtualHubRecord> optVirtualHub = findVirtualHub(borderFrom, borderTo);
+
+        // MONITA nodes may not be defined in VH config, but it still is not an AC exchange
+        if (borderFrom.equals(IT.name()) && borderTo.equals(ME.name())
+            || borderFrom.equals(ME.name()) && borderTo.equals(IT.name())) {
+            return;
+        }
 
         LOGGER.info("------ Calculating {}-{} exchange", borderFrom, borderTo);
         if (optVirtualHub.isPresent()) {

@@ -54,12 +54,14 @@ import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.zeroI
 import static com.farao_community.farao.ce_merging.common.util.StreamsUtils.streamIterable;
 import static com.powsybl.iidm.network.Country.DE;
 import static com.powsybl.iidm.network.Country.DK;
-import static com.powsybl.iidm.network.Country.IT;
-import static com.powsybl.iidm.network.Country.ME;
 import static java.util.stream.Collectors.toSet;
 
 public final class CountryNetPositionHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(CountryNetPositionHandler.class);
+    private static final String AND_WITHOUT = " & without (";
+    private static final String RESULTS_IN = " => ";
+    private static final String MW_END = " MW)";
+
     private final Map<String, Double> globalDetailedExchanges;
     private final Map<String, Double> virtualHubsExchanges;
     private final RegionConfiguration regionConfiguration;
@@ -240,9 +242,7 @@ public final class CountryNetPositionHandler {
         final double borderFlow = LoadFlowUtils.getBorderFlow(boundaryLine, componentMode);
         final Country countryOnOtherSide = otherCountry(boundaryLine);
 
-        final boolean isItToMe = country == IT && countryOnOtherSide == ME;
-        final boolean updateWithoutVh = !isItToMe && !isPairedWithVirtualHub(boundaryLine, virtualHubList);
-        final String updatedPositions = updatePositions(borderFlow, countryOnOtherSide, updateWithoutVh);
+        final String updatedPositions = updatePositions(borderFlow, countryOnOtherSide, !isPairedWithVirtualHub(boundaryLine, virtualHubList));
         LOGGER.info("[{}] Boundary line {}: {}", country.name(), boundaryLine.getId(), updatedPositions);
         final String xNode = boundaryLine.getPairingKey();
 
@@ -266,33 +266,33 @@ public final class CountryNetPositionHandler {
                 .append((int) borderFlow)
                 .append(" MW to global NP with VH (")
                 .append((int) globalPosition)
-                .append(" => ")
+                .append(RESULTS_IN)
                 .append((int) (globalPosition + borderFlow))
-                .append(" MW)");
+                .append(MW_END);
 
         globalPosition += borderFlow;
         if (updateWithoutVirtualHub) {
-            sb.append(" & without (")
+            sb.append(AND_WITHOUT)
                     .append((int) globalPositionNoVh)
-                    .append(" => ")
+                    .append(RESULTS_IN)
                     .append((int) (globalPositionNoVh + borderFlow))
-                    .append(" MW)");
+                    .append(MW_END);
 
             globalPositionNoVh += borderFlow;
         }
 
         if (areBothInRegions(country, countryOnOtherSide)) {
             sb.append(", and to region NP with VH (").append((int) regionPosition)
-                    .append(" => ")
+                    .append(RESULTS_IN)
                     .append((int) (regionPosition + borderFlow))
-                    .append(" MW)");
+                    .append(MW_END);
             regionPosition += borderFlow;
             if (updateWithoutVirtualHub) {
-                sb.append(" & without (")
+                sb.append(AND_WITHOUT)
                         .append((int) regionPositionNoVh)
-                        .append(" => ")
+                        .append(RESULTS_IN)
                         .append((int) (regionPositionNoVh + borderFlow))
-                        .append(" MW)");
+                        .append(MW_END);
                 regionPositionNoVh += borderFlow;
             }
         }
