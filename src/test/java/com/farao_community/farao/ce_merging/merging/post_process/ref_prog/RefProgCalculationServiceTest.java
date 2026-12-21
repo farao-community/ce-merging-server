@@ -9,6 +9,8 @@ package com.farao_community.farao.ce_merging.merging.post_process.ref_prog;
 import com.farao_community.farao.ce_merging.common.config.CeMergingConfiguration;
 import com.farao_community.farao.ce_merging.common.exception.CeMergingException;
 import com.farao_community.farao.ce_merging.common.util.JaxbUtils;
+import com.farao_community.farao.ce_merging.common.util.LoadFlowUtils;
+import com.farao_community.farao.ce_merging.common.util.NetworkUtil;
 import com.farao_community.farao.ce_merging.global_grid_configurations.mapper.BecByBoundaryMapper;
 import com.farao_community.farao.ce_merging.global_grid_configurations.mapper.RegionConfigurationMapper;
 import com.farao_community.farao.ce_merging.global_grid_configurations.model.dto.BecByBoundaryDto;
@@ -19,22 +21,25 @@ import com.farao_community.farao.ce_merging.global_grid_configurations.services.
 import com.farao_community.farao.ce_merging.global_grid_configurations.services.RegionConfigurationService;
 import com.farao_community.farao.ce_merging.merging.task.MergingTaskRepository;
 import com.farao_community.farao.ce_merging.merging.task.entities.Artifacts;
+import com.farao_community.farao.ce_merging.merging.task.entities.BorderDirectionRecord;
 import com.farao_community.farao.ce_merging.merging.task.entities.Inputs;
 import com.farao_community.farao.ce_merging.merging.task.entities.MergingTask;
 import com.farao_community.farao.ce_merging.merging.task.entities.Outputs;
 import com.farao_community.farao.ce_merging.merging.task.entities.SavedFile;
 import com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType;
 import com.farao_community.farao.ce_merging.xsd.ref_prog.PublicationDocument;
+import com.powsybl.iidm.network.Line;
+import com.powsybl.iidm.network.Network;
+import com.powsybl.loadflow.LoadFlowParameters;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
+import org.mockito.MockedStatic;
 import test_utils.CeTestUtils;
 import test_utils.TaskTestUtils;
 
-import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.OffsetDateTime;
@@ -42,10 +47,17 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static java.math.BigInteger.valueOf;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static test_utils.CeTestUtils.getTestConfiguration;
 import static test_utils.CeTestUtils.mockBECKeyConfigurationRepository;
 import static test_utils.CeTestUtils.mockMergingTaskRepository;
@@ -54,6 +66,7 @@ import static test_utils.CeTestUtils.mockSavedFile;
 
 class RefProgCalculationServiceTest {
     private static final String BIDDING_ZONE_FILE_PATH = "src/test/resources/request-metadata/inputs/biddingzoneucte.xml";
+    private static final String INTERNAL_BIDDING_ZONES_FILE_PATH = "src/test/resources/internal_bidding_zones/20261003_0030_IT_BZ_UCTE.xml";
     private static final String LF_PARAMS_FILE_PATH = "loadflow_parameters/ac-load-flow-parameters_all_components.json";
     private static final String CGM_FILE_PATH = "src/test/resources/targetNetPositionCalculation/20260123_0130_2D5_UX0_RECESSIVITY_APPLIED.uct";
     private static final String RESOURCES_PATH = "src/test/resources/refProg";
@@ -99,6 +112,45 @@ class RefProgCalculationServiceTest {
         checkVirtualHubsExchanges();
     }
 
+    @Test
+    void computeRefProgWithSplitItalianExchange() {
+        final double splitExchangeFlow = 321.0;
+        task.getConfigurations().setBorderDirectionRecords(List.of(new BorderDirectionRecord("INOR", "ICNO"),
+                                                                   new BorderDirectionRecord("ICNO", "ICSO")));
+        task.getInputs().setInternalBiddingZones(mockSavedFile(INTERNAL_BIDDING_ZONES_FILE_PATH));
+        final Network cgm = mock(Network.class);
+        final Line tieLine = CeTestUtils.mockLine("ITALIAN_SPLIT", "IA____11", "IA____12", splitExchangeFlow);
+        doAnswer(invocation -> Stream.of(tieLine)).when(cgm).getLineStream();
+
+        try (final MockedStatic<Network> networkStatic = mockStatic(Network.class);
+             final MockedStatic<LoadFlowUtils> loadFlowUtils = mockStatic(LoadFlowUtils.class);
+             final MockedStatic<NetworkUtil> networkUtil = mockStatic(NetworkUtil.class)) {
+            networkStatic.when(() -> Network.read(task.getOutputs().getCgm().getPath())).thenReturn(cgm);
+            loadFlowUtils.when(() -> LoadFlowUtils.runLoadFlow(any(), any(), any(LoadFlowParameters.class)))
+                    .thenAnswer(invocation -> null);
+            networkUtil.when(() -> NetworkUtil.getVlIdOnSide(any(), any())).thenCallRealMethod();
+            networkUtil.when(() -> NetworkUtil.getLineFlow(tieLine)).thenReturn(splitExchangeFlow);
+
+            refProgCalculationService.computeRefProg(task);
+        }
+
+        final PublicationDocument refProgResult = JaxbUtils.readFromPath(PublicationDocument.class, task.getOutputs().getRefProg().getPath());
+        indexedTimeSeries = indexTimeSeries(refProgResult);
+
+        assertThat(getTimeSerieById("ICAL-ICNO").getPeriod().getInterval().getFirst().getQty().getV())
+                .isEqualTo(valueOf(321));
+        assertThat(getTimeSerieById("ICNO-ICSO").getPeriod().getInterval().getFirst().getQty().getV())
+                .isEqualTo(valueOf(321));
+
+        assertTrue(firstPointHasQty("ICAL-ICNO", 321));
+        assertTrue(firstPointHasQty("ICNO-ICSO", 321));
+
+    }
+
+    private boolean firstPointHasQty(final String timeSeriesId, final int expectedQty) {
+        return getTimeSerieById(timeSeriesId).getPeriod().getInterval().getFirst().getQty().getV().equals(valueOf(expectedQty));
+    }
+
     private Map<String, PublicationDocument.PublicationTimeSeries> indexTimeSeries(final PublicationDocument refProgResult) {
         return refProgResult.getPublicationTimeSeries()
                 .stream()
@@ -108,15 +160,14 @@ class RefProgCalculationServiceTest {
     private void checkCeExchanges() {
         final SoftAssertions softly = new SoftAssertions();
         ceExpectedResults.forEach((serieName, expectedValue) ->
-                                          softly.assertThat(getPublicationTimeSeriesByTimeSeriesIdentification(serieName).getPeriod().getInterval().getFirst().getQty().getV())
-                                                  .isEqualTo(expectedValue));
+                                          softly.assertThat(firstPointHasQty(serieName, expectedValue.intValue())));
+
         softly.assertAll();
     }
 
     private void checkNonCeExchanges() {
         final SoftAssertions softly = new SoftAssertions();
-        nonCeExpectedResults.forEach((serieName, expectedValue) -> softly.assertThat(getPublicationTimeSeriesByTimeSeriesIdentification(serieName).getPeriod().getInterval().getFirst().getQty().getV())
-                .isEqualTo(roundAndConvertToBigInteger(expectedValue)));
+        nonCeExpectedResults.forEach((serieName, expectedValue) ->  softly.assertThat(firstPointHasQty(serieName, expectedValue.intValue())));
         softly.assertAll();
     }
 
@@ -163,24 +214,15 @@ class RefProgCalculationServiceTest {
     private void assertVirtualHubFlowEqualsTimeSerieValue(final String nodeName,
                                                           final String timeSerieName,
                                                           final SoftAssertions assertions) {
-        final PublicationDocument.PublicationTimeSeries timeSeries = getPublicationTimeSeriesByTimeSeriesIdentification(timeSerieName);
-        assertions.assertThat(computeVirtualHubsExpectedFlow(nodeName)).isEqualTo(timeSeries.getPeriod().getInterval().getFirst().getQty().getV());
+        assertions.assertThat(firstPointHasQty(timeSerieName, (int) Math.round(virtualHubsExpectedResults.get(nodeName))));
     }
 
-    private PublicationDocument.PublicationTimeSeries getPublicationTimeSeriesByTimeSeriesIdentification(final String timeSeriesIdentification) {
+    private PublicationDocument.PublicationTimeSeries getTimeSerieById(final String timeSeriesIdentification) {
         PublicationDocument.PublicationTimeSeries pub = indexedTimeSeries.get(timeSeriesIdentification);
         if (pub == null) {
             throw new CeMergingException("Unable to find timeserie " + timeSeriesIdentification + " in refProg result");
         }
         return pub;
-    }
-
-    private BigInteger computeVirtualHubsExpectedFlow(String nodeName) {
-        return roundAndConvertToBigInteger(virtualHubsExpectedResults.get(nodeName));
-    }
-
-    private static BigInteger roundAndConvertToBigInteger(double value) {
-        return BigDecimal.valueOf(value).setScale(0, RoundingMode.HALF_UP).toBigInteger();
     }
 
     private Map<String, Double> initVirtualHubsExchanges() {

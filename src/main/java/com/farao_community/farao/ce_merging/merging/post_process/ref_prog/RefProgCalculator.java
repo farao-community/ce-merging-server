@@ -37,10 +37,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-import java.util.stream.Stream;
 
 import static com.farao_community.farao.ce_merging.common.util.CountryCodeUtils.mapDk1ToDk;
 import static com.farao_community.farao.ce_merging.common.util.CountryCodeUtils.mapItBzToIt;
+import static com.farao_community.farao.ce_merging.merging.post_process.ref_prog.SplitExchange.findFirstHalf;
 import static com.farao_community.farao.ce_merging.merging.process.base_case_improvement.data.FlowByAreaMap.toFlowByAreaMap;
 import static com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.ItalianBiddingZone.isCrossedBy;
 import static com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.ItalianBiddingZone.isItalianBiddingZone;
@@ -171,20 +171,23 @@ public final class RefProgCalculator {
     }
 
     private void addSplitItalianExchanges() {
-        biddingZonesManager
-                .getBiddingZoneData()
+        biddingZonesManager.getBiddingZoneData()
                 .getInternalTieLines()
                 .getInternalTieLine()
                 .stream()
-                .filter(line -> itaInternalBorderDirections.stream().noneMatch(isCrossedBy(line)))
+                .filter(this::hasNoMatchingBorder)
                 .forEach(this::handleOrphanInternalTieLine);
+    }
+
+    private boolean hasNoMatchingBorder(final InternalTieLineType line) {
+        return itaInternalBorderDirections.stream().noneMatch(isCrossedBy(line));
     }
 
     private void handleOrphanInternalTieLine(final InternalTieLineType internalTieLine) {
         final String bzFrom = internalTieLine.getBiddingZoneFrom().getValue();
         final String bzTo = internalTieLine.getBiddingZoneTo().getValue();
 
-        final List<SplitItalianExchange> possibleSplits = findPossibleSplits(bzFrom, bzTo);
+        final List<SplitExchange> possibleSplits = findPossibleSplits(bzFrom, bzTo);
 
         if (possibleSplits.isEmpty()) {
             LOGGER.warn("No bidding zone found between {} and {}", bzFrom, bzTo);
@@ -196,35 +199,26 @@ public final class RefProgCalculator {
         }
     }
 
-    private static List<SplitItalianExchange> findPossibleSplits(final String bzFrom,
-                                                                 final String bzTo) {
-        //TODO
-        final Stream<SplitItalianExchange> sameDirection = Optional.ofNullable(outToIn.get(bzFrom))
-                .stream()
-                .flatMap(List::stream)
-                .filter(middleRegion -> outToIn.get(middleRegion).contains(bzTo))
-                .map(middleRegion -> new SplitItalianExchange(middleRegion, false));
-
-        final Stream<SplitItalianExchange> oppositeDirection = Optional.ofNullable(inToOut.get(bzFrom))
-                .stream()
-                .flatMap(List::stream)
-                .filter(middleRegion -> outToIn.get(middleRegion).contains(bzTo))
-                .map(middleRegion -> new SplitItalianExchange(middleRegion, true));
-
-        return Stream.concat(sameDirection, oppositeDirection).toList();
+    private List<SplitExchange> findPossibleSplits(final String bzFrom,
+                                                   final String bzTo) {
+        return itaInternalBorderDirections.stream()
+                .map(border -> findFirstHalf(border, bzFrom))
+                .filter(Optional::isPresent).map(Optional::get)
+                .filter(split -> split.hasSecondHalf(itaInternalBorderDirections, bzTo))
+                .toList();
     }
 
     private void addSplitItalianExchange(final InternalTieLineType internalTieLine,
                                          final String bzFrom,
                                          final String bzTo,
-                                         final SplitItalianExchange split) {
+                                         final SplitExchange split) {
 
         final String middleRegion = split.middleRegion();
         final double unsigned = biddingZonesManager.getFlow(internalTieLine);
         final double tieLineFlow = split.reversed() ? -unsigned : unsigned;
 
-        LOGGER.info("Border direction {}-{} is not present in configuration - adding flow {} to {}-{} and {}-{}",
-                    bzFrom, bzTo, tieLineFlow, bzFrom, middleRegion, middleRegion, bzTo);
+        LOGGER.info("Border direction {}-{} is not present in configuration - adding {} MW to {}-{} and {}-{}",
+                    bzFrom, bzTo, (int) tieLineFlow, bzFrom, middleRegion, middleRegion, bzTo);
 
         putOrAddAcExchange(getEic(split.reversed() ? bzTo : bzFrom), getEic(middleRegion), tieLineFlow);
         putOrAddAcExchange(getEic(middleRegion), getEic(split.reversed() ? bzFrom : bzTo), tieLineFlow);
@@ -239,9 +233,6 @@ public final class RefProgCalculator {
                                     final double flow) {
         final Border border = new Border(outEic, inEic);
         acExchanges.put(border, acExchanges.getOrDefault(border, 0.) + flow);
-    }
-
-    private record SplitItalianExchange(String middleRegion, boolean reversed) {
     }
 
     private void addCeExchange(final String eicFrom,
