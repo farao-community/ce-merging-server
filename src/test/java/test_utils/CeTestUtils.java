@@ -246,7 +246,7 @@ public final class CeTestUtils {
     }
 
     public static Artifacts withArtifact(final ArtifactType type,
-                                              final String name,
+                                         final String name,
                                          final String path) {
         final Artifacts artifacts = new Artifacts();
         artifacts.putFile(type, mockSavedFile(name, path));
@@ -504,5 +504,4 @@ public final class CeTestUtils {
                                 new HashMap<>(),
                                 null);
     }
-
 }

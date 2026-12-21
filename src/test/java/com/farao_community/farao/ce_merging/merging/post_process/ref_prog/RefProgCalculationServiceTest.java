@@ -34,6 +34,8 @@ import com.powsybl.loadflow.LoadFlowParameters;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mapstruct.factory.Mappers;
 import org.mockito.MockedStatic;
 import test_utils.CeTestUtils;
@@ -46,14 +48,14 @@ import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static java.math.BigInteger.valueOf;
-import static org.assertj.core.api.Assertions.assertThat;
+import static java.util.function.Function.identity;
+import static java.util.stream.Collectors.toUnmodifiableMap;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -109,7 +111,53 @@ class RefProgCalculationServiceTest {
 
         checkCeExchanges();
         checkNonCeExchanges();
-        checkVirtualHubsExchanges();
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({
+            "XGR_MA1N, NL-UK_BritNed",
+            "XBE_GB1B, BE-UK_Nemolink",
+            "XMA_SE11, FR-UK_IFA2000_link1",
+            "XMA_SE13, FR-UK_IFA2000_link2",
+            "XEE_FE1N, NL-NL_NO2_NorNed",
+            "XED_EE1N, NL-NL_DK1_COBRA",
+            "XED_EE1D, DK1-DK1_NL_COBRA",
+            "XBW_BJ1D, DE-DK2_Kontek",
+            "D2HWKR1D, DE-DE_SE4_Baltic",
+            "XSL_SW11, PL-PL_SE4_SwePol",
+            "XEL_AL11, PL-LT_LitPol1",
+            "XEL_AL12, PL-LT_LitPol2",
+            "XZA_DO21, PL-UA_Dobrotwor",
+            "XVH_L11K, DK1-SE_Kontiskan1",
+            "XVH_L21K, DK1-SE_Kontiskan2",
+            "XFG_HK11, DK1-DK2_GreatBelt",
+            "XTJ_K13K, DK1-NO_Skagerrak1",
+            "XTJ_K23K, DK1-NO_Skagerrak2",
+            "XAR_GA1I, ISOU-GR_GrIt",
+            "XAR_GA1G, GR-IT_GrIt",
+            "XCEPR120, ICSO-ME_MONITA1",
+            "XKOTR120, ME-IT_MONITA1",
+            "XWI_ET11, DE-NO_Nordlink_link1",
+            "XWI_ET12, DE-NO_Nordlink_link2",
+            "XTO_CH11, FR-UK_IFA2",
+            "XTJ_K31K, DK1-NO_Skagerrak3",
+            "XTJ_K41K, DK1-NO_Skagerrak4",
+            "D8BWW_25, DE-DK2_CGS",
+            "XMA_SE15, FR-UK_Eleclink",
+            "XLI_OB1B, BE-BE_AL",
+            "XLI_OB1A, DE-DE_AL",
+            "XCEPR220, ICSO-ME_MONITA2",
+            "XKOTR220, ME-IT_MONITA2",
+            "XTA_FA11, ES-MA_ESMA_link1",
+            "XTA_FA12, ES-MA_ESMA_link2"
+    })
+    void checkVirtualHubsExchanges(final String nodeName,
+                                   final String timeSerieName) {
+        refProgCalculationService.computeRefProg(task);
+        final PublicationDocument refProgResult = JaxbUtils.readFromPath(PublicationDocument.class, task.getOutputs().getRefProg().getPath());
+        indexedTimeSeries = indexTimeSeries(refProgResult);
+
+        assertEquals((int) Math.round(virtualHubsExpectedResults.get(nodeName)), getFirstQuantity(timeSerieName), 1.0);
     }
 
     @Test
@@ -134,87 +182,37 @@ class RefProgCalculationServiceTest {
             refProgCalculationService.computeRefProg(task);
         }
 
-        final PublicationDocument refProgResult = JaxbUtils.readFromPath(PublicationDocument.class, task.getOutputs().getRefProg().getPath());
+        final PublicationDocument refProgResult = JaxbUtils.readFromPath(PublicationDocument.class,
+                                                                         task.getOutputs().getRefProg().getPath());
         indexedTimeSeries = indexTimeSeries(refProgResult);
 
-        assertThat(getTimeSerieById("ICAL-ICNO").getPeriod().getInterval().getFirst().getQty().getV())
-                .isEqualTo(valueOf(321));
-        assertThat(getTimeSerieById("ICNO-ICSO").getPeriod().getInterval().getFirst().getQty().getV())
-                .isEqualTo(valueOf(321));
-
-        assertTrue(firstPointHasQty("ICAL-ICNO", 321));
-        assertTrue(firstPointHasQty("ICNO-ICSO", 321));
-
+        assertEquals(321, getFirstQuantity("ICAL-ICNO"));
+        assertEquals(321, getFirstQuantity("ICNO-ICSO"));
     }
 
-    private boolean firstPointHasQty(final String timeSeriesId, final int expectedQty) {
-        return getTimeSerieById(timeSeriesId).getPeriod().getInterval().getFirst().getQty().getV().equals(valueOf(expectedQty));
+    private int getFirstQuantity(final String timeSeriesId) {
+        return getTimeSerieById(timeSeriesId).getPeriod().getInterval().getFirst().getQty().getV().intValue();
     }
 
     private Map<String, PublicationDocument.PublicationTimeSeries> indexTimeSeries(final PublicationDocument refProgResult) {
         return refProgResult.getPublicationTimeSeries()
                 .stream()
-                .collect(Collectors.toUnmodifiableMap(ts -> ts.getTimeSeriesIdentification().getV(), ts -> ts, (a, b) -> a));
+                .collect(toUnmodifiableMap(ts -> ts.getTimeSeriesIdentification().getV(), identity(), (a, b) -> a));
     }
 
     private void checkCeExchanges() {
         final SoftAssertions softly = new SoftAssertions();
         ceExpectedResults.forEach((serieName, expectedValue) ->
-                                          softly.assertThat(firstPointHasQty(serieName, expectedValue.intValue())));
+                                          softly.assertThat(getFirstQuantity(serieName)).isEqualTo(expectedValue.intValue()));
 
         softly.assertAll();
     }
 
     private void checkNonCeExchanges() {
         final SoftAssertions softly = new SoftAssertions();
-        nonCeExpectedResults.forEach((serieName, expectedValue) ->  softly.assertThat(firstPointHasQty(serieName, expectedValue.intValue())));
+        nonCeExpectedResults.forEach((serieName, expectedValue) ->
+                                             softly.assertThat(getFirstQuantity(serieName)).isEqualTo(expectedValue.intValue()));
         softly.assertAll();
-    }
-
-    private void checkVirtualHubsExchanges() {
-        final SoftAssertions softly = new SoftAssertions();
-        assertVirtualHubFlowEqualsTimeSerieValue("XGR_MA1N", "NL-UK_BritNed", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XBE_GB1B", "BE-UK_Nemolink", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XMA_SE11", "FR-UK_IFA2000_link1", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XMA_SE13", "FR-UK_IFA2000_link2", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XEE_FE1N", "NL-NL_NO2_NorNed", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XED_EE1N", "NL-NL_DK1_COBRA", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XED_EE1D", "DK1-DK1_NL_COBRA", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XBW_BJ1D", "DE-DK2_Kontek", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("D2HWKR1D", "DE-DE_SE4_Baltic", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XSL_SW11", "PL-PL_SE4_SwePol", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XEL_AL11", "PL-LT_LitPol1", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XEL_AL12", "PL-LT_LitPol2", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XZA_DO21", "PL-UA_Dobrotwor", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XVH_L11K", "DK1-SE_Kontiskan1", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XVH_L21K", "DK1-SE_Kontiskan2", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XFG_HK11", "DK1-DK2_GreatBelt", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XTJ_K13K", "DK1-NO_Skagerrak1", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XTJ_K23K", "DK1-NO_Skagerrak2", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XAR_GA1I", "ISOU-GR_GrIt", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XAR_GA1G", "GR-IT_GrIt", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XCEPR120", "ICSO-ME_MONITA1", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XKOTR120", "ME-IT_MONITA1", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XWI_ET11", "DE-NO_Nordlink_link1", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XWI_ET12", "DE-NO_Nordlink_link2", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XTO_CH11", "FR-UK_IFA2", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XTJ_K31K", "DK1-NO_Skagerrak3", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XTJ_K41K", "DK1-NO_Skagerrak4", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("D8BWW_25", "DE-DK2_CGS", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XMA_SE15", "FR-UK_Eleclink", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XLI_OB1B", "BE-BE_AL", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XLI_OB1A", "DE-DE_AL", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XCEPR220", "ICSO-ME_MONITA2", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XKOTR220", "ME-IT_MONITA2", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XTA_FA11", "ES-MA_ESMA_link1", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XTA_FA12", "ES-MA_ESMA_link2", softly);
-        softly.assertAll();
-    }
-
-    private void assertVirtualHubFlowEqualsTimeSerieValue(final String nodeName,
-                                                          final String timeSerieName,
-                                                          final SoftAssertions assertions) {
-        assertions.assertThat(firstPointHasQty(timeSerieName, (int) Math.round(virtualHubsExpectedResults.get(nodeName))));
     }
 
     private PublicationDocument.PublicationTimeSeries getTimeSerieById(final String timeSeriesIdentification) {
