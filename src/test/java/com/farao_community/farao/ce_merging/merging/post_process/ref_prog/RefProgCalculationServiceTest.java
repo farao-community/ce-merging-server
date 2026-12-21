@@ -102,7 +102,7 @@ class RefProgCalculationServiceTest {
     }
 
     @Test
-    void computeRefProgIgnoresMonitaBorderDirectionsWithMockedFlows() {
+    void shouldIgnoreMonitaBorderDirections() {
         final List<BorderDirectionRecord> borderDirectionRecords = new ArrayList<>(task.getConfigurations().getBorderDirectionRecords());
         borderDirectionRecords.add(new BorderDirectionRecord("IT", "ME"));
         borderDirectionRecords.add(new BorderDirectionRecord("ME", "IT"));
