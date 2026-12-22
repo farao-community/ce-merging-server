@@ -8,51 +8,43 @@ package com.farao_community.farao.ce_merging.merging.process.naming_strategy.pis
 
 import com.farao_community.farao.ce_merging.common.config.CeMergingConfiguration;
 import com.farao_community.farao.ce_merging.common.exception.CeMergingException;
-import com.farao_community.farao.ce_merging.common.model.netpositions.NetPositions;
 import com.farao_community.farao.ce_merging.common.model.netpositions.NetPositionsResults;
 import com.farao_community.farao.ce_merging.merging.task.entities.MergingTask;
 import com.powsybl.iidm.network.BoundaryLine;
 import com.powsybl.iidm.network.Connectable;
-import com.powsybl.iidm.network.Country;
 import com.powsybl.iidm.network.Line;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.Terminal;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.stream.Stream;
 
 import static com.farao_community.farao.ce_merging.common.CeMergingConstants.PISA_NAMING_STRATEGY;
 import static com.farao_community.farao.ce_merging.common.CeMergingConstants.UCTE_EXPORT_NAMING_STRATEGY_PROPERTY;
 import static com.farao_community.farao.ce_merging.common.CeMergingConstants.UCTE_FORMAT;
+import static com.farao_community.farao.ce_merging.common.util.FileStorageUtils.saveArtifactFile;
 import static com.farao_community.farao.ce_merging.common.util.FileStorageUtils.saveArtifactFileWithWriter;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.getNodeName;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isInCountry;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isInOutage;
-import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isPairedWith;
 import static com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa.PisaNamingStrategy.FFG_NODE_NAME_PATTERN;
+import static com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa.PisaNamingStrategy.XFG_NODE_NAME_PATTERN;
 import static com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa.PisaNamingStrategy.XPI_NODE_NAME_PATTERN;
 import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.CGM_FILE_AFTER_PISA_RENAMING;
+import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.IGMS_NET_POSITIONS_FILE;
 import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.TOPOLOGICAL_MERGE_FILE;
-import static com.powsybl.iidm.network.Country.FR;
 import static com.powsybl.iidm.network.Country.IT;
-import static org.apache.commons.lang3.ObjectUtils.anyNull;
 
 @Service
 public class PisaService {
-
-    private static final String PISA_1 = "XPI_GI11";
-    private static final String PISA_2 = "XPI_GI12";
-
-    private static final Map<String, String> CURRENT_TO_FUTURE_ITA_HUBS = Map.of(PISA_1, "XFG.IL11",
-                                                                             PISA_2, "XFG.IL13");
-
-    private static final Map<String, String> CURRENT_TO_FUTURE_FR_HUBS = Map.of(PISA_1, "XFG.IL12",
-                                                                                 PISA_2, "XFG.IL14");
+    private static final Logger LOGGER = LoggerFactory.getLogger(PisaService.class);
 
     private final CeMergingConfiguration configuration;
 
@@ -66,6 +58,7 @@ public class PisaService {
 
         final Network cgm = displacePisaNodes(task.getArtifact(TOPOLOGICAL_MERGE_FILE, Network.class));
         saveArtifactFileWithWriter(CGM_FILE_AFTER_PISA_RENAMING, task, configuration, path -> cgm.write(UCTE_FORMAT, properties, path));
+        fixPisaNetPositions(cgm, task);
     }
 
     private static Network displacePisaNodes(final Network cgm) {
@@ -87,35 +80,28 @@ public class PisaService {
                 .forEach(PisaService::tryToRemove);
     }
 
-    public static void fixPisaNetPositions(final MergingTask task, final NetPositionsResults netPositionsFile) {
-        final NetPositions italyNetPosition = netPositionsFile.get(IT);
-        final NetPositions franceNetPosition = netPositionsFile.get(FR);
+    public void fixPisaNetPositions(final Network cgm,
+                                    final MergingTask task) throws FileNotFoundException {
 
-        if (anyNull(italyNetPosition, franceNetPosition)) {
-            return;
-        }
+        final NetPositionsResults initialNps = task.getArtifact(IGMS_NET_POSITIONS_FILE, NetPositionsResults.class);
+        Optional.ofNullable(initialNps.get(IT)).ifPresent(italyNetPosition -> cgm.getBoundaryLineStream()
+                .filter(isInCountry(IT))
+                .filter(PisaService::isPisaBoundaryLine)
+                .forEach(boundaryLine -> {
+                    final String xNode = boundaryLine.getPairingKey();
+                    final double p0 = boundaryLine.getP0();
+                    italyNetPosition.removeVirtualHubFlow(p0);
+                    italyNetPosition.getVirtualHubsExchanges().put(xNode, p0);
+                    LOGGER.info("[PISA] Removing {} MW from italian net positions from virtual hub {}", (int) p0, xNode);
+                }));
 
-        CURRENT_TO_FUTURE_ITA_HUBS.forEach((current, future) -> {
-            italyNetPosition.removeVirtualHubFlow(getPisaFlow(current, IT, task));
-            italyNetPosition.getVirtualHubsExchanges().put(future, -getPisaFlow(current, FR, task));
-            italyNetPosition.getVirtualHubsExchanges().remove(current);
-        });
-
-        CURRENT_TO_FUTURE_FR_HUBS.forEach((current, future) -> {
-            final double flowFrToIt = getPisaFlow(current, FR, task);
-            italyNetPosition.addVirtualHubFlow(flowFrToIt);
-            franceNetPosition.getVirtualHubsExchanges().put(future, flowFrToIt);
-            franceNetPosition.getVirtualHubsExchanges().remove(current);
-        });
+        saveArtifactFile(IGMS_NET_POSITIONS_FILE, initialNps, task, configuration);
     }
 
-    private static double getPisaFlow(final String pisaNode, final Country country, final MergingTask task) {
-        return task.getPreTreatedOrInputIgm(country).getBoundaryLineStream()
-                .filter(isPairedWith(pisaNode).and(isInCountry(country)))
-                .findFirst()
-                .map(BoundaryLine::getP0)
-                .orElse(0.);
+    private static boolean isPisaBoundaryLine(final BoundaryLine boundaryLine) {
+        return XFG_NODE_NAME_PATTERN.matcher(boundaryLine.getPairingKey()).matches();
     }
+
 
     private static void tryToRemove(final Connectable<?> connectable) {
         if (isInOutage(connectable)) {
@@ -134,7 +120,7 @@ public class PisaService {
         PisaXnodesReplacer.on(cgm).replace(pisaItalySide);
     }
 
-    private static boolean wouldBecomeLineBetweenXnodes(final Line line) {
+    public static boolean wouldBecomeLineBetweenXnodes(final Line line) {
         final Terminal terminal1 = line.getTerminal1();
         final Terminal terminal2 = line.getTerminal2();
 

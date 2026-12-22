@@ -13,6 +13,7 @@ import com.farao_community.farao.ce_merging.common.model.netpositions.NetPositio
 import com.farao_community.farao.ce_merging.common.util.FileStorageUtils;
 import com.farao_community.farao.ce_merging.common.util.JsonUtils;
 import com.farao_community.farao.ce_merging.common.util.LogsCustomisationUtils;
+import com.farao_community.farao.ce_merging.common.util.NetworkUtil;
 import com.farao_community.farao.ce_merging.merging.post_process.merging_supervisor_logs.MergingStep;
 import com.farao_community.farao.ce_merging.merging.process.base_case_improvement.data.inputs.AlegroData;
 import com.farao_community.farao.ce_merging.merging.process.target_net_positions.balances_adjustment.AreaNetPosition;
@@ -30,12 +31,14 @@ import java.io.FileNotFoundException;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 
-import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isAnXNode;
+import static com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa.PisaNamingStrategy.XFG_NODE_NAME_PATTERN;
 import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.ALEGRO_NET_POSITIONS;
 import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.BALANCES_ADJUSTMENT_TARGET_FILE;
 import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.BCI_OUTPUT_FILE;
 import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.IGMS_NET_POSITIONS_FILE;
+import static java.util.function.Predicate.not;
 
 @Service
 public class TargetNetPositionsCalculationService {
@@ -66,12 +69,13 @@ public class TargetNetPositionsCalculationService {
         }
     }
 
-    private static List<AreaNetPosition> calculateTargetNetPositionsWithHvdc(final Map<String, Double> targetNetPositionsWithoutHvdc, final Map<String, Double> outBciFlowsByCountry) {
+    private static List<AreaNetPosition> calculateTargetNetPositionsWithHvdc(final Map<String, Double> targetNetPositionsWithoutHvdc,
+                                                                             final Map<String, Double> outBciFlowsByCountry) {
         return targetNetPositionsWithoutHvdc.keySet().stream()
                 .map(country -> new AreaNetPosition(
                         country,
                         targetNetPositionsWithoutHvdc.getOrDefault(country, 0.0)
-                                + outBciFlowsByCountry.getOrDefault(country, 0.0)
+                        + outBciFlowsByCountry.getOrDefault(country, 0.0)
                 ))
                 .toList();
     }
@@ -86,40 +90,52 @@ public class TargetNetPositionsCalculationService {
         // As Alegro target flow is set in the network  --> for BE and DE : target NP must be used for alegro instead of initial NP
         // As the getOutBciNetPosition contains already Alegro initial NP, we must add the GapNpfInitialFlow (= target NP alegro - initial NP alegro)
         initialNetPosition.netPositionsByCountryMap().forEach((country, netPositions) ->
-            adjustedOutBciNetPositions.put(country, calculateOutBciNetPosition(country, netPositions, alegroNetPosition)));
+                                                                      adjustedOutBciNetPositions.put(country, calculateOutBciNetPosition(country, netPositions, alegroNetPosition)));
         // Adapt target after virtual hubs shifting
         applyVirtualHubsGaps(adjustedOutBciNetPositions, virtualHubsGaps);
 
         return adjustedOutBciNetPositions;
     }
 
-    private static void applyVirtualHubsGaps(final Map<String, Double> results, final Map<String, Double> virtualHubsGaps) {
+    private static void applyVirtualHubsGaps(final Map<String, Double> results,
+                                             final Map<String, Double> virtualHubsGaps) {
 
         virtualHubsGaps.forEach((country, gap) ->
-                results.put(country, results.getOrDefault(country, 0.0) - gap
-                )
+                                        results.put(country, results.getOrDefault(country, 0.0) - gap
+                                        )
         );
     }
 
-    private static double calculateOutBciNetPosition(final String country, final NetPositions netPositions, final AlegroData alegroNetPosition) {
-        final double outBciNetPosition = netPositions.getOutBciNetPosition();
-        return switch (Country.valueOf(country)) {
-            case Country.BE ->
-                    outBciNetPosition + alegroNetPosition.albeFlows().gapNpfInitialFlow();
-            case Country.DE ->
-                    // DE contains a virtual hub that does not start with "X" (e.g. D2HWKR1D)
-                    // powsybl-balances-adjustment excludes such nodes when calculating the net position
-                    // Therefore, their flow must be subtracted from the DE target Balance net position
-                    // to remain consistent with powsybl-balances-adjustment
-                    outBciNetPosition + alegroNetPosition.aldeFlows().gapNpfInitialFlow() - getGermanNonXVirtualHubFlows(netPositions);
+    /**
+     *  DE contains a virtual hub that does not start with "X" (e.g. D2HWKR1D)
+     *  powsybl-balances-adjustment excludes such nodes when calculating the net position
+     *  Therefore, their flow must be subtracted from the DE target Balance net position
+     *  to remain consistent with powsybl-balances-adjustment
+     */
+    private static double calculateOutBciNetPosition(final String country,
+                                                     final NetPositions netPositions,
+                                                     final AlegroData alegroNetPosition) {
+        return netPositions.getOutBciNetPosition() +
+               switch (Country.valueOf(country)) {
+                   case BE -> alegroNetPosition.albeFlows().gapNpfInitialFlow();
+                   case DE -> alegroNetPosition.aldeFlows().gapNpfInitialFlow() - getGermanNonXVirtualHubFlows(netPositions);
+                   case IT, FR -> -getPisaFlows(netPositions);
+                   default -> 0.;
+               };
+    }
 
-            default -> outBciNetPosition;
-        };
+    private static double getPisaFlows(final NetPositions netPositions) {
+        return getFlowFromVirtualHubsHaving(name -> XFG_NODE_NAME_PATTERN.matcher(name).matches(), netPositions);
     }
 
     private static double getGermanNonXVirtualHubFlows(final NetPositions netPositions) {
+        return getFlowFromVirtualHubsHaving(not(NetworkUtil::isAnXNode), netPositions);
+    }
+
+    private static double getFlowFromVirtualHubsHaving(final Predicate<String> condition,
+                                                       final NetPositions netPositions) {
         return netPositions.getVirtualHubsExchanges().entrySet().stream()
-                .filter(entry -> !isAnXNode(entry.getKey()))
+                .filter(entry -> condition.test(entry.getKey()))
                 .mapToDouble(Map.Entry::getValue)
                 .sum();
     }
@@ -137,7 +153,7 @@ public class TargetNetPositionsCalculationService {
         }
         bciOutput.getJsonBciComputationResult().getBciResults()
                 .forEach((country, bciResult) ->
-                        targetNetPositions.put(country, bciResult.getJsonGlobalNetPositions().getTarget()));
+                                 targetNetPositions.put(country, bciResult.getJsonGlobalNetPositions().getTarget()));
         targetNetPositions.putAll(bciOutput.getJsonOutRegionResults().getGlobalForecastNetPositions());
 
         return targetNetPositions;

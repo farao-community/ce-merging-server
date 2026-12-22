@@ -38,7 +38,7 @@ import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.toCou
 import static com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa.PisaService.willBecomeFrenchXnode;
 import static com.powsybl.iidm.network.Country.IT;
 import static com.powsybl.iidm.network.TopologyKind.BUS_BREAKER;
-import static com.powsybl.ucte.network.UcteCountryCode.FR;
+import static com.powsybl.ucte.network.UcteCountryCode.XX;
 
 public final class PisaXnodesReplacer {
     private final Network network;
@@ -98,10 +98,10 @@ public final class PisaXnodesReplacer {
                 .setG(boundaryLine.getG())
                 .setR(boundaryLine.getR())
                 .setX(boundaryLine.getX())
-                .setPairingKey(toCountryElementId(FR, getNodeName(terminal), BUS_ID_LENGTH))
+                .setPairingKey(toCountryElementId(XX, getNodeName(terminal), BUS_ID_LENGTH))
                 .setEnsureIdUnicity(true)
                 .setFictitious(boundaryLine.isFictitious())
-                .setId(getLineName(xNodeId, frenchBusId, boundaryLine.getId().startsWith(XNODES_PREFIX)))
+                .setId(getLineName(XNODES_PREFIX + xNodeId.substring(1), frenchBusId, boundaryLine.getId().startsWith(XNODES_PREFIX)))
                 .setBus(terminal.isConnected() ? xNodeId : null)
                 .setP0(boundaryLine.getP0())
                 .setQ0(boundaryLine.getQ0())
