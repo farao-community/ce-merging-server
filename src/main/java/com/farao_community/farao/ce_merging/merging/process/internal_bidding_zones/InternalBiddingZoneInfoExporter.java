@@ -37,6 +37,7 @@ import static com.farao_community.farao.ce_merging.common.CeMergingConstants.EMP
 import static com.farao_community.farao.ce_merging.common.util.StreamsUtils.toTreeList;
 import static com.powsybl.ucte.network.UcteCountryCode.IT;
 import static java.util.Comparator.naturalOrder;
+import static java.util.Map.Entry.comparingByKey;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.joining;
@@ -91,6 +92,7 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
         });
 
         final String biddingZoneSummary = biddingZoneSummaryMap.entrySet().stream()
+                .sorted(comparingByKey())
                 .map(e -> String.format("%s=%d", e.getKey(), e.getValue()))
                 .collect(joining(", ", SUMMARY_PREFIX, EMPTY));
 
