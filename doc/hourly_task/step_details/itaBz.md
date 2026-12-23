@@ -27,4 +27,4 @@ To have the information we need in the **Network**, we first assign a bidding zo
 
 We then generate the required information in the aforementioned format. 
 
-For the **##ZIT**  block, node ordering compares firstly the bidding zone, then use the natural order; if there is no associated bidding zone ( $⇔$ node wasn't in the input file), it goes to the **UNMAPPED** section. For other countries, there's no change.
+For the **##ZIT**  block, node ordering first compares the bidding zone, then uses the natural order. If there is no associated bidding zone ( $⇔$ node wasn't in the input file), it goes to the **UNMAPPED** section. For other countries, there are no changes.
