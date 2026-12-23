@@ -109,7 +109,7 @@ public class FinalCgmService {
             network.getCountries().forEach(country -> netPositionsResults.getNetPositionsByCountryMap()
                     .put(country.toString(), computeCountryNetPositions(country, network, taskConfiguration)));
 
-            //not sure
+            // subtract IT-ME exchanges that are not linked to a VH from net position (without VH) as they are not AC
             Optional.ofNullable(netPositionsResults.getNetPositionsByCountryMap().get(IT.name()))
                     .ifPresent(italianNps -> {
                         final double nonVhItMeFlows = -network.getBoundaryLineStream()
