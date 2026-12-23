@@ -23,6 +23,7 @@ import com.farao_community.farao.ce_merging.merging.task.entities.BorderDirectio
 import com.farao_community.farao.ce_merging.merging.task.entities.Configurations;
 import com.farao_community.farao.ce_merging.merging.task.entities.MergingTask;
 import com.farao_community.farao.ce_merging.merging.task.entities.VirtualHubRecord;
+import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.InternalTieLineType;
 import com.farao_community.farao.ce_merging.xsd.ref_prog.PublicationDocument;
 import com.powsybl.loadflow.LoadFlow;
 import org.slf4j.Logger;
@@ -39,7 +40,9 @@ import java.util.function.Supplier;
 
 import static com.farao_community.farao.ce_merging.common.util.CountryCodeUtils.mapDk1ToDk;
 import static com.farao_community.farao.ce_merging.common.util.CountryCodeUtils.mapItBzToIt;
+import static com.farao_community.farao.ce_merging.merging.post_process.ref_prog.SplitExchange.findFirstHalf;
 import static com.farao_community.farao.ce_merging.merging.process.base_case_improvement.data.FlowByAreaMap.toFlowByAreaMap;
+import static com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.ItalianBiddingZone.isCrossedBy;
 import static com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.ItalianBiddingZone.isItalianBiddingZone;
 import static com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.ItalianBiddingZone.isItalianBiddingZoneEic;
 import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.CGM_NET_POSITIONS_FILE;
@@ -55,13 +58,14 @@ public final class RefProgCalculator {
     private final Map<Border, Double> acExchanges = new HashMap<>();
     private final ReferenceProgram referenceProgram;
     private final FinalCgmResult finalCgmResult;
-    private final List<BorderDirectionRecord> borderDirectionRecords;
+    private final List<BorderDirectionRecord> borderDirections;
     private final RegionConfiguration regionConfiguration;
-    private final List<VirtualHubRecord> virtualHubRecords;
+    private final List<VirtualHubRecord> virtualHubs;
     private final List<BecByBoundary> sharingKeysBEC;
     private final FlowByAreaMap acNetPositionOutCountry;
     private final Map<String, NetPositions> npByCountry;
     private final InternalBiddingZonesManager biddingZonesManager;
+    private final List<BorderDirectionRecord> itaInternalBorderDirections;
 
     public static RefProgCalculator with(final MergingTask task,
                                          final Supplier<LoadFlow.Runner> runnerSupplier) throws FileNotFoundException {
@@ -74,17 +78,21 @@ public final class RefProgCalculator {
         final Configurations configurations = task.getConfigurations();
         referenceProgram = task.getArtifact(REFERENCE_PROGRAM_FORECAST_FILE, ReferenceProgram.class);
         finalCgmResult = task.getArtifact(CGM_NET_POSITIONS_FILE, FinalCgmResult.class);
-        borderDirectionRecords = configurations.getBorderDirectionRecords();
+        borderDirections = configurations.getBorderDirectionRecords();
         regionConfiguration = configurations.getRegionConfiguration();
-        virtualHubRecords = configurations.getVirtualHubList();
+        virtualHubs = configurations.getVirtualHubList();
         sharingKeysBEC = configurations.getBecMatrixConfig();
         acNetPositionOutCountry = regionConfiguration.getAreasIn().values().stream().collect(toFlowByAreaMap(identity(), this::computeAcNetPositionOutCountry));
         npByCountry = finalCgmResult.getNetPositionsResults().getNetPositionsByCountryMap();
         this.biddingZonesManager = new InternalBiddingZonesManager(task, runnerSupplier);
+        itaInternalBorderDirections = borderDirections.stream()
+                .filter(border -> isInternalItalianExchange(border.getBorderFrom(), border.getBorderTo()))
+                .toList();
     }
 
     public PublicationDocument computeRefProg() {
-        borderDirectionRecords.forEach(this::addBorderExchange);
+        borderDirections.forEach(this::addBorderExchange);
+        addSplitItalianExchanges();
         final RefProgResult refProgResult = new RefProgResult(referenceProgram.getDailyTimeInterval(),
                                                               acExchanges,
                                                               virtualHubsExchanges);
@@ -159,6 +167,72 @@ public final class RefProgCalculator {
         LOGGER.info("Italian internal exchange :");
         acExchanges.put(new Border(from.getEic(), to.getEic()),
                         biddingZonesManager.getTotalFlow(from, to));
+
+    }
+
+    private void addSplitItalianExchanges() {
+        biddingZonesManager.getBiddingZoneData()
+                .getInternalTieLines()
+                .getInternalTieLine()
+                .stream()
+                .filter(this::hasNoMatchingBorder)
+                .forEach(this::handleOrphanInternalTieLine);
+    }
+
+    private boolean hasNoMatchingBorder(final InternalTieLineType line) {
+        return itaInternalBorderDirections.stream().noneMatch(isCrossedBy(line));
+    }
+
+    private void handleOrphanInternalTieLine(final InternalTieLineType internalTieLine) {
+        final String bzFrom = internalTieLine.getBiddingZoneFrom().getValue();
+        final String bzTo = internalTieLine.getBiddingZoneTo().getValue();
+
+        final List<SplitExchange> possibleSplits = findPossibleSplits(bzFrom, bzTo);
+
+        if (possibleSplits.isEmpty()) {
+            LOGGER.warn("No bidding zone found between {} and {}", bzFrom, bzTo);
+        } else if (possibleSplits.size() > 1) {
+            throw new CeMergingException("There should be at most one region between %s and %s"
+                                                 .formatted(bzFrom, bzTo));
+        } else {
+            addSplitItalianExchange(internalTieLine, bzFrom, bzTo, possibleSplits.getFirst());
+        }
+    }
+
+    private List<SplitExchange> findPossibleSplits(final String bzFrom,
+                                                   final String bzTo) {
+        return itaInternalBorderDirections.stream()
+                .map(border -> findFirstHalf(border, bzFrom))
+                .filter(Optional::isPresent).map(Optional::get)
+                .filter(split -> split.hasSecondHalf(itaInternalBorderDirections, bzTo))
+                .toList();
+    }
+
+    private void addSplitItalianExchange(final InternalTieLineType internalTieLine,
+                                         final String bzFrom,
+                                         final String bzTo,
+                                         final SplitExchange split) {
+
+        final String middleRegion = split.middleRegion();
+        final double unsigned = biddingZonesManager.getFlow(internalTieLine);
+        final double tieLineFlow = split.reversed() ? -unsigned : unsigned;
+
+        LOGGER.info("Border direction {}-{} is not present in configuration - adding {} MW to {}-{} and {}-{}",
+                    bzFrom, bzTo, (int) tieLineFlow, bzFrom, middleRegion, middleRegion, bzTo);
+
+        putOrAddAcExchange(getEic(split.reversed() ? bzTo : bzFrom), getEic(middleRegion), tieLineFlow);
+        putOrAddAcExchange(getEic(middleRegion), getEic(split.reversed() ? bzFrom : bzTo), tieLineFlow);
+    }
+
+    private String getEic(final String itaBzCode) {
+        return ItalianBiddingZone.valueOf(itaBzCode).getEic();
+    }
+
+    private void putOrAddAcExchange(final String outEic,
+                                    final String inEic,
+                                    final double flow) {
+        final Border border = new Border(outEic, inEic);
+        acExchanges.put(border, acExchanges.getOrDefault(border, 0.) + flow);
     }
 
     private void addCeExchange(final String eicFrom,
@@ -199,7 +273,7 @@ public final class RefProgCalculator {
 
     private Optional<VirtualHubRecord> findVirtualHub(final String borderFrom,
                                                       final String borderTo) {
-        return virtualHubRecords.stream()
+        return virtualHubs.stream()
                 .filter(vh -> vh.getCode().equals(borderFrom) || vh.getCode().equals(borderTo))
                 .findAny();
     }
