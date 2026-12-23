@@ -77,7 +77,7 @@ public final class PisaXnodesReplacer {
                 .add();
 
         if (willBecomeFrenchXnode(boundaryLine.getTerminal())) {
-            invertBoundaryLine(boundaryLine, xNodeVoltageLevel, xNodeBus);
+            addInverseBoundaryLine(boundaryLine, xNodeVoltageLevel, xNodeBus);
         } else {
             createLineFromBoundaryLine(boundaryLine, xNodeBus, xNodeVoltageLevel);
         }
@@ -85,12 +85,14 @@ public final class PisaXnodesReplacer {
         boundaryLine.remove();
     }
 
-    private void invertBoundaryLine(final BoundaryLine boundaryLine,
-                                    final VoltageLevel voltageLevel,
-                                    final Bus xNodeBus) {
+    private void addInverseBoundaryLine(final BoundaryLine boundaryLine,
+                                        final VoltageLevel voltageLevel,
+                                        final Bus xNodeBus) {
         final Terminal terminal = boundaryLine.getTerminal();
-        final String frenchBusId = getBusId(terminal);
-        final String xNodeId = xNodeBus.getId();
+        final String frenchBusId = XNODES_PREFIX + getBusId(terminal).substring(1);
+        final String italianNodeId = UcteCountryCode.IT.getUcteCode() + xNodeBus.getId().substring(1);
+
+        final boolean wentFromXnode = boundaryLine.getId().startsWith(XNODES_PREFIX);
 
         final Generator generator = getBusGenerator(frenchBusId, network);
         final BoundaryLineAdder adder = voltageLevel.newBoundaryLine()
@@ -101,11 +103,11 @@ public final class PisaXnodesReplacer {
                 .setPairingKey(toCountryElementId(XX, getNodeName(terminal), BUS_ID_LENGTH))
                 .setEnsureIdUnicity(true)
                 .setFictitious(boundaryLine.isFictitious())
-                .setId(getLineName(XNODES_PREFIX + xNodeId.substring(1), frenchBusId, boundaryLine.getId().startsWith(XNODES_PREFIX)))
-                .setBus(terminal.isConnected() ? xNodeId : null)
+                .setId(getLineName(italianNodeId, frenchBusId, wentFromXnode))
+                .setBus(terminal.isConnected() ? italianNodeId : null)
                 .setP0(boundaryLine.getP0())
                 .setQ0(boundaryLine.getQ0())
-                .setConnectableBus(xNodeId);
+                .setConnectableBus(italianNodeId);
 
         Optional.ofNullable(generator)
                 .ifPresentOrElse(generation -> adder.newGeneration()

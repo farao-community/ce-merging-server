@@ -52,4 +52,16 @@ public class Artifacts implements Serializable {
         this.preTreatedIgmMap = preTreatedIgmMap;
     }
 
+    public static Artifacts from(final Map<ArtifactType, SavedFile> artifactFiles,
+                                 final Map<String, SavedFile> preTreatedIgmMap) {
+        final Artifacts artifacts = new Artifacts();
+        artifacts.setPreTreatedIgmMap(preTreatedIgmMap);
+        artifacts.artifactFiles.putAll(artifactFiles);
+        return artifacts;
+    }
+
+    public static Artifacts from(final Map<ArtifactType, SavedFile> artifactFiles) {
+        return from(artifactFiles, new HashMap<>());
+    }
+
 }

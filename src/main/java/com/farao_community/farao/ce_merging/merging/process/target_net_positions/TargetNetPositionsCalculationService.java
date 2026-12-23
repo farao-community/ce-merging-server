@@ -115,13 +115,12 @@ public class TargetNetPositionsCalculationService {
     private static double calculateOutBciNetPosition(final String country,
                                                      final NetPositions netPositions,
                                                      final AlegroData alegroNetPosition) {
-        return netPositions.getOutBciNetPosition() +
-               switch (Country.valueOf(country)) {
-                   case BE -> alegroNetPosition.albeFlows().gapNpfInitialFlow();
-                   case DE -> alegroNetPosition.aldeFlows().gapNpfInitialFlow() - getGermanNonXVirtualHubFlows(netPositions);
-                   case IT, FR -> -getPisaFlows(netPositions);
-                   default -> 0.;
-               };
+        return netPositions.getOutBciNetPosition() + switch (Country.valueOf(country)) {
+            case BE -> alegroNetPosition.albeFlows().gapNpfInitialFlow();
+            case DE -> alegroNetPosition.aldeFlows().gapNpfInitialFlow() - getGermanNonXVirtualHubFlows(netPositions);
+            case IT, FR -> -getPisaFlows(netPositions);
+            default -> 0.;
+        };
     }
 
     private static double getPisaFlows(final NetPositions netPositions) {

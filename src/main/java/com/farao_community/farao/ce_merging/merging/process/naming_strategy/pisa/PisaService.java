@@ -8,6 +8,7 @@ package com.farao_community.farao.ce_merging.merging.process.naming_strategy.pis
 
 import com.farao_community.farao.ce_merging.common.config.CeMergingConfiguration;
 import com.farao_community.farao.ce_merging.common.exception.CeMergingException;
+import com.farao_community.farao.ce_merging.common.model.netpositions.NetPositions;
 import com.farao_community.farao.ce_merging.common.model.netpositions.NetPositionsResults;
 import com.farao_community.farao.ce_merging.merging.task.entities.MergingTask;
 import com.powsybl.iidm.network.BoundaryLine;
@@ -22,7 +23,6 @@ import org.springframework.stereotype.Service;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.Properties;
 import java.util.stream.Stream;
 
@@ -58,7 +58,7 @@ public class PisaService {
 
         final Network cgm = displacePisaNodes(task.getArtifact(TOPOLOGICAL_MERGE_FILE, Network.class));
         saveArtifactFileWithWriter(CGM_FILE_AFTER_PISA_RENAMING, task, configuration, path -> cgm.write(UCTE_FORMAT, properties, path));
-        fixPisaNetPositions(cgm, task);
+        addItaVirtualHubs(cgm, task);
     }
 
     private static Network displacePisaNodes(final Network cgm) {
@@ -80,20 +80,23 @@ public class PisaService {
                 .forEach(PisaService::tryToRemove);
     }
 
-    public void fixPisaNetPositions(final Network cgm,
-                                    final MergingTask task) throws FileNotFoundException {
+    private void addItaVirtualHubs(final Network cgm,
+                                   final MergingTask task) throws FileNotFoundException {
 
         final NetPositionsResults initialNps = task.getArtifact(IGMS_NET_POSITIONS_FILE, NetPositionsResults.class);
-        Optional.ofNullable(initialNps.get(IT)).ifPresent(italyNetPosition -> cgm.getBoundaryLineStream()
+        final NetPositions italyNetPosition = initialNps.get(IT);
+        if (italyNetPosition == null) {
+            return;
+        }
+        cgm.getBoundaryLineStream()
                 .filter(isInCountry(IT))
                 .filter(PisaService::isPisaBoundaryLine)
                 .forEach(boundaryLine -> {
                     final String xNode = boundaryLine.getPairingKey();
                     final double p0 = boundaryLine.getP0();
-                    italyNetPosition.removeVirtualHubFlow(p0);
                     italyNetPosition.getVirtualHubsExchanges().put(xNode, p0);
                     LOGGER.info("[PISA] Removing {} MW from italian net positions from virtual hub {}", (int) p0, xNode);
-                }));
+                });
 
         saveArtifactFile(IGMS_NET_POSITIONS_FILE, initialNps, task, configuration);
     }
@@ -101,7 +104,6 @@ public class PisaService {
     private static boolean isPisaBoundaryLine(final BoundaryLine boundaryLine) {
         return XFG_NODE_NAME_PATTERN.matcher(boundaryLine.getPairingKey()).matches();
     }
-
 
     private static void tryToRemove(final Connectable<?> connectable) {
         if (isInOutage(connectable)) {

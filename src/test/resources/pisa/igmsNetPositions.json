@@ -1,0 +1,31 @@
+{
+  "netPositionsByCountryMap" : {
+    "FR" : {
+      "globalNetPosition" : {
+        "withVirtualHubs" : 2000.0,
+        "withoutVirtualHubs" : 3000.0
+      },
+      "inRegionNetPosition" : {
+        "withVirtualHubs" : 2000.0,
+        "withoutVirtualHubs" : 3000.0
+      },
+      "outBciNetPosition" : -2000.0,
+      "virtualHubsExchanges" : {
+        "XFG.IL12" : -500.0,
+        "XFG.IL14" : -500.0
+      }
+    },
+    "IT" : {
+      "globalNetPosition" : {
+        "withVirtualHubs" : -2000.0,
+        "withoutVirtualHubs" : -2000.0
+      },
+      "inRegionNetPosition" : {
+        "withVirtualHubs" : -2000.0,
+        "withoutVirtualHubs" : -2000.0
+      },
+      "outBciNetPosition" : 1000.0,
+      "virtualHubsExchanges" : {}
+    }
+  }
+}

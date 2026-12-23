@@ -206,8 +206,9 @@ public final class CountryNetPositionHandler {
                 .filter(not(this::hasFuturePisaXnode).and(isBranchBorderOf(country)))
                 .forEach(this::handleLine);
 
-
-        if (country == FR) {// as nodes are not yet displaced, IT doesn't have XFG_..
+        // as nodes are not yet displaced, IT IGM doesn't have XFG nor FFG nodes
+        if (country == FR) {
+            // by not taking into account boundary lines, we don't include future Italian PiSa X-Nodes
             network.getLineStream()
                     .filter(not(PisaService::wouldBecomeLineBetweenXnodes).and(this::hasFuturePisaXnode))
                     .forEach(this::handlePisaLine);
