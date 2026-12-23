@@ -25,7 +25,7 @@ public class NetPositionsValues {
         return withVirtualHubs;
     }
 
-    public void setWithVirtualHubs(double withVirtualHubs) {
+    public void setWithVirtualHubs(final double withVirtualHubs) {
         this.withVirtualHubs = withVirtualHubs;
     }
 
@@ -33,7 +33,15 @@ public class NetPositionsValues {
         return withoutVirtualHubs;
     }
 
-    public void setWithoutVirtualHubs(double withoutVirtualHubs) {
+    public void setWithoutVirtualHubs(final double withoutVirtualHubs) {
         this.withoutVirtualHubs = withoutVirtualHubs;
+    }
+
+    public void shiftWithVirtualHub(final double shift) {
+        this.withVirtualHubs += shift;
+    }
+
+    public void shiftWithoutVirtualHub(final double shift) {
+        this.withoutVirtualHubs += shift;
     }
 }

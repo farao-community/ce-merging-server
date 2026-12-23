@@ -6,11 +6,13 @@
  */
 package com.farao_community.farao.ce_merging.merging.process.final_cgm_result;
 
-import com.farao_community.farao.ce_merging.common.config.CeMergingConfiguration;
-import com.farao_community.farao.ce_merging.common.util.FileStorageUtils;
+import com.farao_community.farao.ce_merging.common.model.netpositions.NetPositionsValues;
+import com.farao_community.farao.ce_merging.common.util.LoadFlowUtils;
+import com.farao_community.farao.ce_merging.common.util.NetworkUtil;
 import com.farao_community.farao.ce_merging.merging.process.xnode.XnodesCalculation;
 import com.farao_community.farao.ce_merging.merging.task.entities.MergingTask;
 import com.farao_community.farao.ce_merging.merging.task.entities.SavedFile;
+import com.powsybl.iidm.network.BoundaryLine;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.loadflow.LoadFlow;
 import com.powsybl.loadflow.LoadFlowParameters;
@@ -18,73 +20,71 @@ import com.powsybl.loadflow.LoadFlowResult;
 import com.powsybl.loadflow.LoadFlowRunParameters;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
+import test_utils.TaskTestUtils;
 
+import java.io.FileNotFoundException;
 import java.util.Collections;
 
-import static com.farao_community.farao.ce_merging.common.util.FileStorageUtils.saveArtifactFile;
+import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isBoundaryLineBorderOf;
+import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isTiedToBorderOf;
 import static com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType.CGM_NET_POSITIONS_FILE;
 import static com.farao_community.farao.ce_merging.merging.task.enums.TaskStatus.CREATED;
 import static com.powsybl.iidm.network.ComponentConstants.MAIN_NUM;
+import static com.powsybl.iidm.network.Country.IT;
+import static com.powsybl.iidm.network.Country.ME;
 import static com.powsybl.loadflow.LoadFlowResult.ComponentResult.Status.CONVERGED;
-import static java.util.Collections.emptySet;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static test_utils.CeTestUtils.getTestConfiguration;
+import static test_utils.CeTestUtils.stringPathOf;
 import static test_utils.CeTestUtils.taskWithIdAndStatus;
 
 class FinalCgmServiceTest {
 
-    private CeMergingConfiguration configuration;
     private LoadFlow.Runner loadFlowRunner;
     private FinalCgmService service;
     private MergingTask task;
 
     @BeforeEach
     void setUp() {
-        configuration = mock(CeMergingConfiguration.class);
         loadFlowRunner = mock(LoadFlow.Runner.class);
-        final XnodesCalculation xnodesCalculation = mock(XnodesCalculation.class);
-        service = new FinalCgmService(configuration, () -> loadFlowRunner, xnodesCalculation);
-
-        task = taskWithIdAndStatus(1L, CREATED);
-        task.getOutputs().setCgm(new SavedFile("cgm.xiidm", "/path/to/cgm.xiidm", "cgm"));
-        task.getConfigurations().setLoadFlowParameters(new LoadFlowParameters());
-    }
-
-    @Test
-    void shouldRunLoadFlowAndSaveFinalCgmResults() {
-        final Network network = mock(Network.class);
         final LoadFlowResult loadFlowResult = mock(LoadFlowResult.class);
         final LoadFlowResult.ComponentResult componentResult = mock(LoadFlowResult.ComponentResult.class);
-        when(network.getCountries()).thenReturn(emptySet());
         when(componentResult.getSynchronousComponentNum()).thenReturn(MAIN_NUM);
         when(componentResult.getStatus()).thenReturn(CONVERGED);
         when(componentResult.getSlackBusResults()).thenReturn(Collections.emptyList());
         when(loadFlowResult.getComponentResults()).thenReturn(Collections.singletonList(componentResult));
         when(loadFlowResult.isOk()).thenReturn(true);
-        when(loadFlowRunner.run(eq(network), any(LoadFlowRunParameters.class))).thenReturn(loadFlowResult);
+        when(loadFlowRunner.run(any(Network.class), any(LoadFlowRunParameters.class))).thenReturn(loadFlowResult);
+        final XnodesCalculation xnodesCalculation = mock(XnodesCalculation.class);
+        service = new FinalCgmService(getTestConfiguration(), () -> loadFlowRunner, xnodesCalculation);
 
-        try (final MockedStatic<Network> networkMock = mockStatic(Network.class);
-             final MockedStatic<FileStorageUtils> fsMock = mockStatic(FileStorageUtils.class)) {
+        task = taskWithIdAndStatus(1L, CREATED);
+        task.getOutputs().setCgm(new SavedFile("cgm", stringPathOf("finalCgm/network_ok.uct"), "cgm"));
+        task.getConfigurations().setLoadFlowParameters(new LoadFlowParameters());
+        TaskTestUtils.setTaskDefaultConfigurations(task);
+    }
 
-            networkMock.when(() -> Network.read(anyString())).thenReturn(network);
+    @Test
+    void shouldHandleVirtualHubsInNetPosition() throws FileNotFoundException {
+        try (MockedStatic<LoadFlowUtils> loadFlowUtils = mockStatic(LoadFlowUtils.class, CALLS_REAL_METHODS);
+             MockedStatic<NetworkUtil> networkUtil = mockStatic(NetworkUtil.class, CALLS_REAL_METHODS)) {
+            loadFlowUtils.when(() -> LoadFlowUtils.getBorderFlow(argThat((BoundaryLine boundaryLine) -> isBoundaryLineBorderOf(IT).test(boundaryLine)), any(LoadFlowParameters.ComponentMode.class)))
+                    .thenReturn(1.0);
+            networkUtil.when(() -> NetworkUtil.getLeavingFlow(argThat((BoundaryLine boundaryLine) -> isBoundaryLineBorderOf(IT)
+                            .and(isTiedToBorderOf(ME)).test(boundaryLine))))
+                    .thenReturn(1.0);
             service.computeFinalCgmResult(task);
-
-            verify(loadFlowRunner).run(eq(network), any(LoadFlowRunParameters.class));
-
-            final ArgumentCaptor<FinalCgmResult> cgmResultCaptor = ArgumentCaptor.forClass(FinalCgmResult.class);
-            fsMock.verify(() -> saveArtifactFile(eq(CGM_NET_POSITIONS_FILE), cgmResultCaptor.capture(),
-                                                 eq(task), eq(configuration)));
-
-            assertThat(cgmResultCaptor.getValue().getLoadFlowResults().getCgmFileName()).isEqualTo("cgm.xiidm");
-            assertThat(cgmResultCaptor.getValue().getLoadFlowResults().isLoadflowStatus()).isTrue();
         }
+        final FinalCgmResult result = task.getArtifact(CGM_NET_POSITIONS_FILE, FinalCgmResult.class);
+        final NetPositionsValues itaNp = result.getNetPositionsResults().get(IT).getGlobalNetPosition();
+        assertThat(itaNp.getWithVirtualHubs()).isEqualTo(2);
+        assertThat(itaNp.getWithoutVirtualHubs()).isEqualTo(0);
     }
 }

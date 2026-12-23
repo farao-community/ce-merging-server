@@ -14,7 +14,9 @@ import com.farao_community.farao.ce_merging.common.util.LoadFlowUtils;
 import com.farao_community.farao.ce_merging.common.util.NetworkUtil;
 import com.farao_community.farao.ce_merging.global_grid_configurations.model.entity.RegionConfiguration;
 import com.farao_community.farao.ce_merging.global_grid_configurations.model.entity.XnodeConfig;
+import com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa.PisaService;
 import com.farao_community.farao.ce_merging.merging.task.entities.Configurations;
+import com.farao_community.farao.ce_merging.merging.task.entities.MergingTask;
 import com.farao_community.farao.ce_merging.merging.task.entities.VirtualHubRecord;
 import com.farao_community.farao.ce_merging.merging.task.enums.GermanTso;
 import com.powsybl.iidm.network.BoundaryLine;
@@ -39,23 +41,28 @@ import java.util.TreeMap;
 import java.util.stream.Stream;
 
 import static com.farao_community.farao.ce_merging.common.CeMergingConstants.DANISH_TSO;
+import static com.farao_community.farao.ce_merging.common.CeMergingConstants.XNODES_PREFIX;
 import static com.farao_community.farao.ce_merging.common.util.CountryCodeUtils.getCountryFromCode;
 import static com.farao_community.farao.ce_merging.common.util.LoadFlowUtils.getComponentMode;
 import static com.farao_community.farao.ce_merging.common.util.LoadFlowUtils.isConnected;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.getBorderFlow;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.getCountry;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.getCountryOnOtherSide;
+import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.getLineFlow;
+import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.getNodeName;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isBoundaryLineBorderOf;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isBranchBorderOf;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isHvdcLineBorderOf;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isInCountry;
+import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isPairedWith;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isPairedWithVirtualHub;
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.zeroIfNaN;
 import static com.farao_community.farao.ce_merging.common.util.StreamsUtils.streamIterable;
+import static com.farao_community.farao.ce_merging.merging.process.naming_strategy.pisa.PisaService.willBecomeFrenchXnode;
 import static com.powsybl.iidm.network.Country.DE;
 import static com.powsybl.iidm.network.Country.DK;
-import static com.powsybl.iidm.network.Country.IT;
-import static com.powsybl.iidm.network.Country.ME;
+import static com.powsybl.iidm.network.Country.FR;
+import static java.util.function.Predicate.not;
 import static java.util.stream.Collectors.toSet;
 
 public final class CountryNetPositionHandler {
@@ -196,8 +203,23 @@ public final class CountryNetPositionHandler {
 
     private void fillNetPositionsFromLines() {
         network.getLineStream()
-                .filter(isBranchBorderOf(country))
+                .filter(not(this::hasFuturePisaXnode).and(isBranchBorderOf(country)))
                 .forEach(this::handleLine);
+
+        // as nodes are not yet displaced, IT IGM doesn't have XFG nor FFG nodes
+        if (country == FR) {
+            // by not taking into account boundary lines, we don't include future Italian PiSa X-Nodes
+            network.getLineStream()
+                    .filter(not(PisaService::wouldBecomeLineBetweenXnodes).and(this::hasFuturePisaXnode))
+                    .forEach(this::handlePisaLine);
+        }
+    }
+
+    private void handlePisaLine(final Line line) {
+        final String futurePisaNode = getNodeName(willBecomeFrenchXnode(line.getTerminal1()) ?
+                                                          line.getTerminal1() : line.getTerminal2());
+
+        handleVirtualHub(XNODES_PREFIX.concat(futurePisaNode.substring(1)), getLineFlow(line));
     }
 
     private void fillNetPositionsFromBoundaryLines() {
@@ -206,20 +228,28 @@ public final class CountryNetPositionHandler {
                 .forEach(this::handleBoundaryLine);
     }
 
+    private boolean hasFuturePisaXnode(final Line line) {
+        return willBecomeFrenchXnode(line.getTerminal1())
+               || willBecomeFrenchXnode(line.getTerminal2());
+    }
+
     private void handleVirtualHubBus(final Bus bus) {
-        final double flow = zeroIfNaN(bus.getP());
-        LOGGER.info("[{}] Adding virtual hub {} {} MW flow to global NP without VH: {} => {} MW",
-                    country.name(), bus.getId(), (int) flow, (int) globalPosition, (int) (globalPosition + flow));
+        handleVirtualHub(bus.getId(), zeroIfNaN(bus.getP()));
+    }
+
+    private void handleVirtualHub(final String nodeName, double flow) {
+        LOGGER.info("[{}] Adding virtual hub {} {} MW flow to global NP with VH: {} => {} MW",
+                    country.name(), nodeName, (int) flow, (int) globalPosition, (int) (globalPosition + flow));
         globalPosition += flow;
         LOGGER.info("[{}] Adding virtual hub {} {} MW flow to outBciNetPosition: {} => {} MW",
-                    country.name(), bus.getId(), (int) flow, (int) outBciNetPosition, (int) (outBciNetPosition + flow));
+                    country.name(), nodeName, (int) flow, (int) outBciNetPosition, (int) (outBciNetPosition + flow));
         outBciNetPosition += flow;
 
-        addToVirtualHubExchange(bus.getId(), flow);
+        addToVirtualHubExchange(nodeName, flow);
 
         if (isCountryInRegionConfig()) {
-            LOGGER.info("[{}] Adding virtual hub {} {} MW flow to region NP without VH: {} => {} MW",
-                        country.name(), bus.getId(), (int) flow, (int) regionPosition, (int) (regionPosition + flow));
+            LOGGER.info("[{}] Adding virtual hub {} {} MW flow to region NP with VH: {} => {} MW",
+                        country.name(), nodeName, (int) flow, (int) regionPosition, (int) (regionPosition + flow));
             regionPosition += flow;
         }
     }
@@ -240,9 +270,8 @@ public final class CountryNetPositionHandler {
         final double borderFlow = LoadFlowUtils.getBorderFlow(boundaryLine, componentMode);
         final Country countryOnOtherSide = otherCountry(boundaryLine);
 
-        final boolean isItToMe = country == IT && countryOnOtherSide == ME;
-        final boolean updateWithoutVh = !isItToMe && !isPairedWithVirtualHub(boundaryLine, virtualHubList);
-        final String updatedPositions = updatePositions(borderFlow, countryOnOtherSide, updateWithoutVh);
+        final boolean isVirtualHub = isPairedWithVirtualHub(boundaryLine, virtualHubList);
+        final String updatedPositions = updatePositions(borderFlow, countryOnOtherSide, !isVirtualHub);
         LOGGER.info("[{}] Boundary line {}: {}", country.name(), boundaryLine.getId(), updatedPositions);
         final String xNode = boundaryLine.getPairingKey();
 
@@ -310,14 +339,12 @@ public final class CountryNetPositionHandler {
     private Bus getVirtualHubBus(final Substation substation) {
         if (country != substation.getNullableCountry()) {
             return null;
-        } else {
-            return virtualHubList.stream()
-                    .map(VirtualHubRecord::getNodeName)
-                    .flatMap(name -> getSubstationBuses(substation).filter(bus -> bus.getId().equals(name)))
-                    .findFirst()
-                    .orElse(null);
         }
-
+        return virtualHubList.stream()
+                .map(VirtualHubRecord::getNodeName)
+                .flatMap(nodeName -> getSubstationBuses(substation).filter(bus -> bus.getId().equals(nodeName)))
+                .findFirst()
+                .orElse(null);
     }
 
     private Stream<Bus> getSubstationBuses(final Substation substation) {
@@ -382,5 +409,15 @@ public final class CountryNetPositionHandler {
             return false;
         }
         return inCountries.containsAll(List.of(countryFrom, countryTo));
+    }
+
+    private static double getPisaFlow(final String pisaNode,
+                                      final Country country,
+                                      final MergingTask task) {
+        return task.getPreTreatedOrInputIgm(country).getBoundaryLineStream()
+                .filter(isPairedWith(pisaNode).and(isInCountry(country)))
+                .findFirst()
+                .map(BoundaryLine::getP0)
+                .orElse(0.);
     }
 }
