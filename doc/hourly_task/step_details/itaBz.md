@@ -1,7 +1,7 @@
 # Italian bidding zones post-processing
 
 ## Context
-For Italian nodes, we need a way to pass the information about which node belongs to which bidding zone, but without having the internal bidding zones file as an output.
+For Italian nodes, we need a way to pass the information of which node belongs to which bidding zone,  without having the internal bidding zones file as an output.
 
 To achieve this, the chosen solution is to use  the header comments of the CGM file and order the Italian nodes by bidding zone, i.e. :
 
