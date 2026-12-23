@@ -40,4 +40,8 @@ public class NetPositionsValues {
     public void shiftWithVirtualHub(final double shift) {
         this.withVirtualHubs += shift;
     }
+
+    public void shiftWithoutVirtualHub(final double shift) {
+        this.withoutVirtualHubs += shift;
+    }
 }

@@ -238,7 +238,7 @@ public final class CountryNetPositionHandler {
     }
 
     private void handleVirtualHub(final String nodeName, double flow) {
-        LOGGER.info("[{}] Adding virtual hub {} {} MW flow to global NP without VH: {} => {} MW",
+        LOGGER.info("[{}] Adding virtual hub {} {} MW flow to global NP with VH: {} => {} MW",
                     country.name(), nodeName, (int) flow, (int) globalPosition, (int) (globalPosition + flow));
         globalPosition += flow;
         LOGGER.info("[{}] Adding virtual hub {} {} MW flow to outBciNetPosition: {} => {} MW",
@@ -248,7 +248,7 @@ public final class CountryNetPositionHandler {
         addToVirtualHubExchange(nodeName, flow);
 
         if (isCountryInRegionConfig()) {
-            LOGGER.info("[{}] Adding virtual hub {} {} MW flow to region NP without VH: {} => {} MW",
+            LOGGER.info("[{}] Adding virtual hub {} {} MW flow to region NP with VH: {} => {} MW",
                         country.name(), nodeName, (int) flow, (int) regionPosition, (int) (regionPosition + flow));
             regionPosition += flow;
         }
