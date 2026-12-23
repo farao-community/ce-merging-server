@@ -19,7 +19,7 @@ Inputs are :
 - The representation of this same network in UCTE format, to be written to the actual UCTE file - a [UcteNetwork](https://javadoc.io/static/com.powsybl/powsybl-ucte-network/7.3.0/com.powsybl.ucte.network/com/powsybl/ucte/network/UcteNetwork.html) instance,
 - A context for the export, for example to access a reportNode $→$ not used in this process.
 
-To have the information we need in the **Network**, we first assign to each node its bidding zone :
+To have the information we need in the **Network**, we first assign a bidding zone to each node:
 - Iterate through the bidding zones (defined in the input) that have an interval containing the task's target date,
 - For each, get its node list,
 - For each node in the list, get the corresponding network bus (such as $bus.id = nodeName$)
