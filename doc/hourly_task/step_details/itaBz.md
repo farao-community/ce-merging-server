@@ -12,7 +12,7 @@ In the **##ZIT** block, every node between the first and last defined in the com
 ## Implementation
 To do this, we use a [UCTE export post-processor](https://powsybl.readthedocs.io/projects/powsybl-core/en/latest/grid_exchange_formats/ucte/export.html#options) that we pass in a call to [*Network::write*](https://javadoc.io/doc/com.powsybl/powsybl-core/latest/com/powsybl/iidm/network/Network.html#write(com.powsybl.iidm.network.ExportersLoader,java.lang.String,java.util.Properties,com.powsybl.commons.datasource.DataSource)).
 
-It gives the possibility to override the node ordering, and to modify comment section, which is precisely what we need.
+It gives the possibility to override the node ordering and modify the comment section, which is precisely what we need.
 
 As inputs we have :
 - The current [Network]([Network](https://powsybl.readthedocs.io/projects/powsybl-core/en/stable/grid_model/network_subnetwork.html#network)) object we are working with,
