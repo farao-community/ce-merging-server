@@ -14,7 +14,7 @@ To do this, we use a [UCTE export post-processor](https://powsybl.readthedocs.io
 
 It gives the possibility to override the node ordering and modify the comment section, which is precisely what we need.
 
-As inputs we have :
+Inputs are :
 - The current [Network]([Network](https://powsybl.readthedocs.io/projects/powsybl-core/en/stable/grid_model/network_subnetwork.html#network)) object we are working with,
 - The representation of this same network in UCTE format, to be written to the actual UCTE file - a [UcteNetwork](https://javadoc.io/static/com.powsybl/powsybl-ucte-network/7.3.0/com.powsybl.ucte.network/com/powsybl/ucte/network/UcteNetwork.html) instance,
 - A context for the export, for example to access a reportNode $→$ not used in this process.
