@@ -21,7 +21,7 @@ Inputs are :
 
 To have the information we need in the **Network**, we first assign a bidding zone to each node:
 - Iterate through the bidding zones (defined in the input) that have an interval containing the task's target date,
-- For each, get its node list,
+- For each bidding zone, get its node list,
 - For each node in the list, get the corresponding network bus (such as $bus.id = nodeName$)
 - Put the bidding zone in a [custom property](https://javadoc.io/static/com.powsybl/powsybl-core/7.3.0/com/powsybl/iidm/network/BasePropertiesHolder.html) of the bus that we call $internalBiddingZone$.
 
