@@ -17,7 +17,7 @@ import com.farao_community.farao.ce_merging.merging.process.base_case_improvemen
 import com.farao_community.farao.ce_merging.merging.process.base_case_improvement.data.inputs.ReferenceExchangeData;
 import com.farao_community.farao.ce_merging.merging.process.base_case_improvement.data.inputs.ReferenceProgram;
 import com.farao_community.farao.ce_merging.merging.process.final_cgm_result.FinalCgmResult;
-import com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.InternalBiddingZonesManager;
+import com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.InternalBiddingZonesFlowCalculator;
 import com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.ItalianBiddingZone;
 import com.farao_community.farao.ce_merging.merging.task.entities.BorderDirectionRecord;
 import com.farao_community.farao.ce_merging.merging.task.entities.Configurations;
@@ -61,7 +61,7 @@ public final class RefProgCalculator {
     private final List<BecByBoundary> sharingKeysBEC;
     private final FlowByAreaMap acNetPositionOutCountry;
     private final Map<String, NetPositions> npByCountry;
-    private final InternalBiddingZonesManager biddingZonesManager;
+    private final InternalBiddingZonesFlowCalculator biddingZonesManager;
 
     public static RefProgCalculator with(final MergingTask task,
                                          final Supplier<LoadFlow.Runner> runnerSupplier) throws FileNotFoundException {
@@ -80,7 +80,7 @@ public final class RefProgCalculator {
         sharingKeysBEC = configurations.getBecMatrixConfig();
         acNetPositionOutCountry = regionConfiguration.getAreasIn().values().stream().collect(toFlowByAreaMap(identity(), this::computeAcNetPositionOutCountry));
         npByCountry = finalCgmResult.getNetPositionsResults().getNetPositionsByCountryMap();
-        this.biddingZonesManager = new InternalBiddingZonesManager(task, runnerSupplier);
+        this.biddingZonesManager = new InternalBiddingZonesFlowCalculator(task, runnerSupplier);
     }
 
     public PublicationDocument computeRefProg() {

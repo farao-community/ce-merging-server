@@ -1,0 +1,32 @@
+<BiddingZoneUCTEDocument xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" DtdVersion="4" DtdRelease="0"
+                         xsi:noNamespaceSchemaLocation="biddingzoneuctedocument-1.xsd">
+    <DocumentIdentification v="17XTSO-CS------W-20260707F301v2"/>
+    <DocumentVersion v="2"/>
+    <DocumentType v="B06"/>
+    <ProcessType v="A01"/>
+    <SenderIdentification codingScheme="A01" v="17XTSO-CS------W"/>
+    <SenderRole v="A36"/>
+    <ReceiverIdentification codingScheme="A01" v="22XCORESO------S"/>
+    <ReceiverRole v="A44"/>
+    <CreationDateTime v="2026-07-05T19:17:09Z"/>
+    <Internal_tie_lines count="1">
+        <Internal_tie_line id="1">
+            <branch from="IA____11" to="IA____12" elementName="FAKEINTERNAL"/>
+            <bidding_zone_from>FICTIVE_Z1</bidding_zone_from>
+            <bidding_zone_to>FICTIVE_Z2</bidding_zone_to>
+        </Internal_tie_line>
+    </Internal_tie_lines>
+    <Bidding_zones count="2">
+        <Bidding_zone>
+            <TimeInterval v="2026-10-02T22:00Z/2026-10-03T22:00Z"/>
+            <Area codingScheme="A01" v="FICTIVE_Z1"/>
+            <NodeName v="IA____11"/>
+            <NodeName v="IB____11"/>
+        </Bidding_zone>
+        <Bidding_zone>
+            <TimeInterval v="2026-10-02T22:00Z/2026-10-03T22:00Z"/>
+            <Area codingScheme="A01" v="FICTIVE_Z2"/>
+            <NodeName v="IA____12"/>
+        </Bidding_zone>
+    </Bidding_zones>
+</BiddingZoneUCTEDocument>
