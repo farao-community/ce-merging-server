@@ -18,7 +18,7 @@
   <CreationDateTime v="2026-07-05T19:17:09Z" />
   <Internal_tie_lines count="24">
     <Internal_tie_line id="1">
-      <branch from="ICNOR12" to="IINOR12" elementName="CN_N" />
+      <branch from="ICNOR12" to="INORD12" elementName="CN_N" />
       <bidding_zone_from>ICNO</bidding_zone_from>
       <bidding_zone_to>INOR</bidding_zone_to>
     </Internal_tie_line>
@@ -28,17 +28,17 @@
       <bidding_zone_to>ICSO</bidding_zone_to>
     </Internal_tie_line>
     <Internal_tie_line id="3">
-      <branch from="ICALA11" to="ICISOU12" elementName="CA_CS" />
+      <branch from="ICALA11" to="ICSUD12" elementName="CA_CS" />
       <bidding_zone_from>ICAL</bidding_zone_from>
       <bidding_zone_to>ICSO</bidding_zone_to>
     </Internal_tie_line>
     <Internal_tie_line id="4">
-      <branch from="IISOUN11" to="ICISOU12" elementName="S_CS" />
+      <branch from="ISUDN11" to="ICSUD12" elementName="S_CS" />
       <bidding_zone_from>ISOU</bidding_zone_from>
       <bidding_zone_to>ICSO</bidding_zone_to>
     </Internal_tie_line>
     <Internal_tie_line id="5">
-      <branch from="IISOUN11" to="ICALA11" elementName="S_CA" />
+      <branch from="ISUDN11" to="ICALA11" elementName="S_CA" />
       <bidding_zone_from>ISOU</bidding_zone_from>
       <bidding_zone_to>ICAL</bidding_zone_to>
     </Internal_tie_line>
@@ -52,12 +52,12 @@
     <Bidding_zone>
       <TimeInterval v="2026-07-06T22:00Z/2026-07-06T23:00Z" />
       <Area codingScheme="A01" v="INOR" />
-      <NodeName v="IINOR12" />
+      <NodeName v="INORD12" />
     </Bidding_zone>
     <Bidding_zone>
       <TimeInterval v="2026-07-06T22:00Z/2026-07-06T23:00Z" />
       <Area codingScheme="A01" v="ICSO" />
-      <NodeName v="ICISOU12" />
+      <NodeName v="ICSUD12" />
     </Bidding_zone>
     <Bidding_zone>
       <TimeInterval v="2026-07-06T22:00Z/2026-07-06T23:00Z" />
@@ -67,7 +67,7 @@
     <Bidding_zone>
       <TimeInterval v="2026-07-06T22:00Z/2026-07-06T23:00Z" />
       <Area codingScheme="A01" v="ISOU" />
-      <NodeName v="IISOUN11" />
+      <NodeName v="ISUDN11" />
     </Bidding_zone>
   </Bidding_zones>
 </BiddingZoneUCTEDocument>
