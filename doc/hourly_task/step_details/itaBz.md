@@ -3,7 +3,7 @@
 ## Context
 For Italian nodes, we need a way to pass the information about which node belongs to which bidding zone, but without having the internal bidding zones file as an output.
 
-To achieve this, the chosen solution was to have these in the CGM, using the header comments of the file and ordering the Italian nodes by bidding zone, i.e. :
+To achieve this, the chosen solution is to use  the header comments of the CGM file and order the Italian nodes by bidding zone, i.e. :
 
 ![Italian bidding zones UCTE example](itaBzUcte.png)
 
