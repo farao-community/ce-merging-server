@@ -23,7 +23,7 @@
       <bidding_zone_to>INOR</bidding_zone_to>
     </Internal_tie_line>
     <Internal_tie_line id="2">
-      <branch from="ICNOR12" to="ICISOU12" elementName="CN_CS" />
+      <branch from="ICNOR12" to="ICSUD12" elementName="CN_CS" />
       <bidding_zone_from>ICNO</bidding_zone_from>
       <bidding_zone_to>ICSO</bidding_zone_to>
     </Internal_tie_line>
