@@ -23,17 +23,17 @@ To achieve this, because two kinds of nodes are changed at the same time, the fo
   - There could also be a boundary line that must be "inverted": in addition to the name changes, the terminal data must come from the terminal that will become the boundary line's terminal.
 - Then, all the nodes and network elements referring to them are renamed, using a custom [PowSyBl naming strategy](https://powsybl.readthedocs.io/projects/powsybl-core/en/latest/grid_features/network_modifications/topology_modifications.html#naming-strategy).
 ## Initial Net position adjustment
-To take this displacement into account in the [initial net positions calculation](/doc/hourly_task/step_details/initialNp.md), we do two different treatments for FR and IT:
+To take this displacement into account in the [initial net positions calculation](/doc/hourly_task/step_details/initialNp.md), different treatments are applied for FR and IT:
 
 ### France: during the initial NP calculation
-At this phase, the four **FFG** nodes are present in the French IGM : to consider only the French future X-Nodes, we search for lines having **FFG...** nodes at one extremity : by not iterating over boundary lines, we get the French side of PiSa.
+At this phase, the four **FFG** nodes are present in the French IGM: only lines with **FFG...** nodes at one extremity are considered to identify the French future X-Nodes; excluding boundary lines yields the French side of PiSa.
 
-We then consider it as a virtual hub in the following calculations, with its future **XFG...** name.
+It is then treated as a virtual hub in the following calculations, with its future **XFG...** name.
 
 ### Italy: after border displacement
-As the initial NP computation is done country by country, before the border displacement, we adjust the values after.
+As the initial NP computation is done country by country before the border displacement, the values are adjusted afterward.
 
-At this step, we have the PiSa boundary line in the CGM: we get the one on Italian side, then add its flow to the virtual hub exchanges.
+At this step, the PiSa boundary line is present in the CGM: the line on the Italian side is identified, and its flow is added to the virtual hub exchanges.
 
 ## Target net position adjustment
 

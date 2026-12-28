@@ -12,7 +12,7 @@ There are a few special cases:
 To compensate for the fact that Alegro initial flows are already taken into account in the BCI target NP,
 the gap between target and initial flow for $AL_{BE}$ for Belgium (respectively $AL_{DE}$ for Germany) is added to the previous formula:
 
-Similarly, we remove from the French and Italian net positions the target setpoint of PiSa nodes (from the respective country, i.e. XFG.IL11 & XFG.IL13 for Italy, 12/14 for France as described [here](/doc/hourly_task/step_details/pisa.md))
+Similarly, the target setpoints of PiSa nodes are removed from the French and Italian net positions (from the respective country, i.e. XFG.IL11 & XFG.IL13 for Italy, 12/14 for France as described [here](/doc/hourly_task/step_details/pisa.md))
 
 ### German virtual hubs
 Some German virtual hubs have codes not beginning with X (**D2HWKR1D**, **D8BWW_25**...).
