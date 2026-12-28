@@ -4,7 +4,7 @@ The base case improvement algorithm use the notion of active and inactive biddin
 
 What inactive means is that, for this zone, the initial CE [target NP](/doc/hourly_task/step_details/targetNp.md) was outside the feasibility ranges. Therefore, its CE NP is fixed to the min or max value defined in its feasibility range.
 
-In contrast, active bidding zones participate in the compensation because their initial CE target NP was inside the feasibility range. These are the zones for which we calculate a shift in this step.
+In contrast, active bidding zones participate in the compensation because their initial CE target NP was inside the feasibility range. A shift is calculated for these zones in this step.
 
 ## Actual calculation
 Given :

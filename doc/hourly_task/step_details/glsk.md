@@ -7,7 +7,7 @@ The generated quality report is an XML file that can contain warnings if:
 - An explicitly named resource is found, but is not connected to the main synchronous component of the CGM.
 
 ## Actual GLSK generation
-We then create a new GLSK, filtering blocks like this:
+A new GLSK is then created, filtering blocks as follows:
 - If the associated GLSK is a country GLSK block, no modification is done,
 - If the associated GLSK is an auto GLSK block, invalid nodes are removed,
 - If the associated GLSK is a manual GLSK block, invalid nodes are removed, and explicit factors are rescaled proportionally to their initial value to have a 100% factors sum.
@@ -16,8 +16,8 @@ If multiple blocks were used with a share value different of 100% (e.g., one GSK
 In that case, the other associated blocks share value is rescaled proportionally to their initial value to have a 100% share sum.
 
 ### Special case : Italian bidding zones
-In the case of Italy, we may receive a GLSK with data for each [italian bidding zone](https://eepublicdownloads.entsoe.eu/clean-documents/cep/implementation/BZ/A4_BZRM_CSI_SQ.pdf). To be able to use it for the following computations, we have to transform it to a single Italian block.
+In the case of Italy, a GLSK with data for each [italian bidding zone](https://eepublicdownloads.entsoe.eu/clean-documents/cep/implementation/BZ/A4_BZRM_CSI_SQ.pdf) may be received. To use it for the following computations, it must be transformed into a single Italian block.
 
 Depending on the inputs :
-- If any bidding zone is defined with a *\<CountryGSK\>* block, we create an Italian block with a country block within.
-- Else, we get all Italian bidding zone's nodes and group them in a single Italian block with an *\<AutoNode\>* list. If we encounter manual nodes, we convert them to auto nodes, stripping their factor.
+- If any bidding zone is defined with a *\<CountryGSK\>* block, an Italian block is created with a country block within.
+- Otherwise, all Italian bidding zone nodes are gathered and grouped into a single Italian block with an *\<AutoNode\>* list. Any manual nodes are converted to auto nodes, with their factors removed.
