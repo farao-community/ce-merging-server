@@ -6,6 +6,7 @@
  */
 package com.farao_community.farao.ce_merging.merging.process.final_cgm_result;
 
+import com.farao_community.farao.ce_merging.common.config.CeMergingConfiguration;
 import com.farao_community.farao.ce_merging.common.model.netpositions.NetPositionsValues;
 import com.farao_community.farao.ce_merging.common.util.LoadFlowUtils;
 import com.farao_community.farao.ce_merging.common.util.NetworkUtil;
@@ -24,6 +25,9 @@ import org.mockito.MockedStatic;
 import test_utils.TaskTestUtils;
 
 import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.Collections;
 
 import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.isBoundaryLineBorderOf;
@@ -52,7 +56,7 @@ class FinalCgmServiceTest {
     private MergingTask task;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws IOException {
         loadFlowRunner = mock(LoadFlow.Runner.class);
         final LoadFlowResult loadFlowResult = mock(LoadFlowResult.class);
         final LoadFlowResult.ComponentResult componentResult = mock(LoadFlowResult.ComponentResult.class);
@@ -63,12 +67,16 @@ class FinalCgmServiceTest {
         when(loadFlowResult.isOk()).thenReturn(true);
         when(loadFlowRunner.run(any(Network.class), any(LoadFlowRunParameters.class))).thenReturn(loadFlowResult);
         final XnodesCalculation xnodesCalculation = mock(XnodesCalculation.class);
-        service = new FinalCgmService(getTestConfiguration(), () -> loadFlowRunner, xnodesCalculation);
 
         task = taskWithIdAndStatus(1L, CREATED);
         task.getOutputs().setCgm(new SavedFile("cgm", stringPathOf("finalCgm/network_ok.uct"), "cgm"));
         task.getConfigurations().setLoadFlowParameters(new LoadFlowParameters());
         TaskTestUtils.setTaskDefaultConfigurations(task);
+
+        final CeMergingConfiguration configuration = getTestConfiguration();
+        Files.createDirectories(Paths.get(configuration.getArtifactsDirectoryPath(task)));
+        Files.createDirectories(Paths.get(configuration.getOutputsDirectoryPath(task)));
+        service = new FinalCgmService(configuration, () -> loadFlowRunner, xnodesCalculation);
     }
 
     @Test
