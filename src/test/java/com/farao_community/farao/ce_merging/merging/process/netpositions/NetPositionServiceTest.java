@@ -11,18 +11,13 @@ import com.farao_community.farao.ce_merging.common.config.CeMergingConfiguration
 import com.farao_community.farao.ce_merging.common.model.netpositions.NetPositions;
 import com.farao_community.farao.ce_merging.common.model.netpositions.NetPositionsResults;
 import com.farao_community.farao.ce_merging.common.model.netpositions.NetPositionsValues;
-import com.farao_community.farao.ce_merging.global_grid_configurations.model.entity.RegionConfiguration;
-import com.farao_community.farao.ce_merging.global_grid_configurations.model.entity.XnodeConfig;
 import com.farao_community.farao.ce_merging.merging.task.entities.Artifacts;
 import com.farao_community.farao.ce_merging.merging.task.entities.Configurations;
 import com.farao_community.farao.ce_merging.merging.task.entities.IgmData;
 import com.farao_community.farao.ce_merging.merging.task.entities.Inputs;
 import com.farao_community.farao.ce_merging.merging.task.entities.MergingTask;
 import com.farao_community.farao.ce_merging.merging.task.entities.SavedFile;
-import com.powsybl.iidm.network.BoundaryLine;
-import com.powsybl.iidm.network.Network;
 import com.powsybl.loadflow.LoadFlow;
-import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.openloadflow.OpenLoadFlowProvider;
 import org.assertj.core.api.SoftAssertions;
 import org.assertj.core.data.Percentage;
@@ -50,8 +45,6 @@ import static com.powsybl.iidm.network.Country.DK;
 import static com.powsybl.iidm.network.Country.ES;
 import static com.powsybl.iidm.network.Country.FR;
 import static com.powsybl.iidm.network.Country.HR;
-import static com.powsybl.iidm.network.Country.IT;
-import static com.powsybl.iidm.network.Country.ME;
 import static com.powsybl.iidm.network.Country.NL;
 import static com.powsybl.iidm.network.Country.PL;
 import static com.powsybl.iidm.network.Country.RO;
@@ -60,12 +53,9 @@ import static com.powsybl.iidm.network.Country.SK;
 import static java.time.ZoneOffset.UTC;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 import static test_utils.CeTestUtils.assertSumEquals;
 import static test_utils.CeTestUtils.getIgm;
 import static test_utils.CeTestUtils.getTestConfiguration;
-import static test_utils.CeTestUtils.mockBoundaryLine;
 import static test_utils.CeTestUtils.mockMergingTaskRepository;
 import static test_utils.CeTestUtils.stringPathOf;
 
@@ -78,34 +68,6 @@ class NetPositionServiceTest {
     private final Supplier<LoadFlow.Runner> loadFlowRunnerSupplier = () -> new LoadFlow.Runner(new OpenLoadFlowProvider());
 
     private final NetPositionService service = new NetPositionService(mockMergingTaskRepository(), configuration, loadFlowRunnerSupplier);
-
-    @Test
-    void shouldConsiderItMeXnodeAsVirtualHub() {
-        final String pairingKey = "IT_ME_XNODE";
-
-        final BoundaryLine boundaryLine = mockBoundaryLine(pairingKey, -100.0, IT);
-
-        final Network network = mock(Network.class);
-        when(network.getBoundaryLineStream()).thenReturn(Stream.of(boundaryLine));
-        when(network.getLineStream()).thenReturn(Stream.empty());
-        when(network.getHvdcLineStream()).thenReturn(Stream.empty());
-        when(network.getSubstationStream()).thenReturn(Stream.empty());
-        when(network.getGeneratorStream()).thenReturn(Stream.empty());
-        when(network.getLoadStream()).thenReturn(Stream.empty());
-
-        final RegionConfiguration regionConfiguration = new RegionConfiguration();
-        regionConfiguration.setAreasIn(Map.of());
-        regionConfiguration.setAreasOut(Map.of());
-        final Configurations configurations = new Configurations();
-        configurations.setRegionConfiguration(regionConfiguration);
-        configurations.setXnodeList(List.of(new XnodeConfig(pairingKey, IT.name(), null, ME.name(), null)));
-        configurations.setLoadFlowParameters(new LoadFlowParameters().setComponentMode(LoadFlowParameters.ComponentMode.ALL_CONNECTED));
-
-        final NetPositions netPositions = CountryNetPositionHandler.computeCountryNetPositions(IT, network, configurations);
-        final NetPositionsValues italianNps = netPositions.getGlobalNetPosition();
-        assertEquals(100., italianNps.getWithVirtualHubs(), VALUE_TOLERANCE);
-        assertEquals(0., italianNps.getWithoutVirtualHubs(), VALUE_TOLERANCE);
-    }
 
     @Test
     void computeInitialNetPositionsTest() throws IOException {

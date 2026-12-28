@@ -22,35 +22,20 @@ To achieve this, because two kinds of nodes are changed at the same time, the fo
   - A [boundary line](https://javadoc.io/doc/com.powsybl/powsybl-core/latest/com/powsybl/iidm/network/BoundaryLine.html) could become a [simple line](https://javadoc.io/doc/com.powsybl/powsybl-core/2.6.1/com/powsybl/iidm/network/Line.html), or the other way around,
   - There could also be a boundary line that must be "inverted": in addition to the name changes, the terminal data must come from the terminal that will become the boundary line's terminal.
 - Then, all the nodes and network elements referring to them are renamed, using a custom [PowSyBl naming strategy](https://powsybl.readthedocs.io/projects/powsybl-core/en/latest/grid_features/network_modifications/topology_modifications.html#naming-strategy).
-## Net position adjustment
-To take this displacement into account in the [initial net positions calculation](/doc/hourly_task/step_details/initialNp.md), the following adjustments are required:
+## Initial Net position adjustment
+To take this displacement into account in the [initial net positions calculation](/doc/hourly_task/step_details/initialNp.md), different treatments are applied for FR and IT:
 
-Since $XPI \\_ GI1X$ nodes will no longer be X-Nodes, the following flows are removed from Italian net positions:
+### France: during the initial NP calculation
+At this phase, the four **FFG** nodes are present in the French IGM: only lines with **FFG...** nodes at one extremity are considered to identify the French future X-Nodes; excluding boundary lines yields the French side of PiSa.
 
-$$(IPIOTA11→IPI \\_ GI11) + (IPIOTA11→IPI \\_ GI12)$$
+It is then treated as a virtual hub in the following calculations, with its future **XFG...** name.
 
-$$= (IPIOTA11→XPI \\_ GI11) + (IPIOTA11→XPI \\_ GI12)$$ 
+### Italy: after border displacement
+As the initial NP computation is done country by country before the border displacement, the values are adjusted afterward.
 
-$FFG.IL1X$ nodes will become X-Nodes, so the following flows are added to Italian net positions:
+At this step, the PiSa boundary line is present in the CGM: the line on the Italian side is identified, and its flow is added to the virtual hub exchanges.
 
-$$(IPI \\_ GI11→XFG.IL11) + (IPI \\_ GI12→XFG.IL13)$$
+## Target net position adjustment
 
-$$= -(XFG.IL11→IPI \\_ GI11) - (XFG.IL13→IPI \\_ GI12)$$ 
-
-$$= -(XFG.IL11→IPI \\_ GI11) - (XFG.IL13→IPI \\_ GI12)$$
-
-$$= (FFG.IL12→XPI \\_ GI11) + (FFG.IL14→XPI \\_ GI12)$$
-
-because as the border will be between $XFG.IL11/13$ and $XFG.IL12/14$, these have opposite signs.
-
-
-For France, following the same logic, $FFG.IL11/13→XPI \\_ GI11/12$ must be removed from the net positions, and the following flows must be added:
-
-$$FG.ILE12/14→XFG.IL12/14$$
-
-$$= -IPI \\_ GI11/12 →XFG.IL11/13$$
-
-$$= FFG.IL11/13→XPI \\_ GI11/12$$
-
-$⇒$ it remains unchanged
+There is also an adjustment to be made on target net positions, detailed in the [corresponding section](/doc/hourly_task/step_details/targetNp.md).
 

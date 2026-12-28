@@ -82,7 +82,7 @@ public class MonitaService {
     private static void addToMontenegro(final String monitaNode,
                                         final double monitaFlow,
                                         final NetPositions montenegrinNetPositions) {
-        montenegrinNetPositions.addVirtualHubFlow(monitaFlow);
+        montenegrinNetPositions.addVirtualHubFlowToNp(monitaFlow);
         final double flowUpdated = montenegrinNetPositions.getVirtualHubFlow(monitaNode) + monitaFlow;
         montenegrinNetPositions.getVirtualHubsExchanges().put(monitaNode, flowUpdated);
     }
@@ -90,7 +90,7 @@ public class MonitaService {
     private static void removeFromItaly(final String monitaNode,
                                         final NetPositions italianNetPositions) {
         final double monitaFlow = italianNetPositions.getVirtualHubFlow(monitaNode);
-        italianNetPositions.removeVirtualHubFlow(monitaFlow);
+        italianNetPositions.addVirtualHubFlowToNp(-monitaFlow);
         italianNetPositions.getVirtualHubsExchanges().remove(monitaNode);
     }
 }

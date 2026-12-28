@@ -20,6 +20,7 @@ import com.powsybl.iidm.network.Line;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.Substation;
 import com.powsybl.iidm.network.Terminal;
+import com.powsybl.iidm.network.TieLine;
 import com.powsybl.iidm.network.TwoSides;
 import com.powsybl.loadflow.LoadFlowParameters;
 import com.powsybl.ucte.network.UcteCountryCode;
@@ -258,5 +259,15 @@ public final class NetworkUtil {
 
     public static boolean isAlegroNode(final String nodeName) {
         return VIRTUAL_HUB_ALEGRO_BE_CODE.equals(nodeName) || VIRTUAL_HUB_ALEGRO_DE_CODE.equals(nodeName);
+    }
+
+    public static Predicate<BoundaryLine> isTiedToBorderOf(final Country country) {
+        return boundaryLine -> boundaryLine.getTieLine().isPresent() &&
+                               isTieLineBetween(boundaryLine.getTieLine().get(), getCountry(boundaryLine), country);
+    }
+
+    public static boolean isTieLineBetween(final TieLine tieLine, final Country country1, final Country country2) {
+        return getCountry(tieLine.getBoundaryLine1()) == country1 && getCountry(tieLine.getBoundaryLine2()) == country2
+               || getCountry(tieLine.getBoundaryLine1()) == country2 && getCountry(tieLine.getBoundaryLine2()) == country1;
     }
 }
