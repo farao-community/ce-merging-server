@@ -54,6 +54,8 @@ import static com.farao_community.farao.ce_merging.common.util.NetworkUtil.zeroI
 import static com.farao_community.farao.ce_merging.common.util.StreamsUtils.streamIterable;
 import static com.powsybl.iidm.network.Country.DE;
 import static com.powsybl.iidm.network.Country.DK;
+import static com.powsybl.iidm.network.Country.IT;
+import static com.powsybl.iidm.network.Country.ME;
 import static java.util.stream.Collectors.toSet;
 
 public final class CountryNetPositionHandler {
@@ -238,7 +240,9 @@ public final class CountryNetPositionHandler {
         final double borderFlow = LoadFlowUtils.getBorderFlow(boundaryLine, componentMode);
         final Country countryOnOtherSide = otherCountry(boundaryLine);
 
-        final String updatedPositions = updatePositions(borderFlow, countryOnOtherSide, !isPairedWithVirtualHub(boundaryLine, virtualHubList));
+        final boolean isItToMe = country == IT && countryOnOtherSide == ME;
+        final boolean updateWithoutVh = !isItToMe && !isPairedWithVirtualHub(boundaryLine, virtualHubList);
+        final String updatedPositions = updatePositions(borderFlow, countryOnOtherSide, updateWithoutVh);
         LOGGER.info("[{}] Boundary line {}: {}", country.name(), boundaryLine.getId(), updatedPositions);
         final String xNode = boundaryLine.getPairingKey();
 
