@@ -8,6 +8,7 @@
 package com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones;
 
 import com.farao_community.farao.ce_merging.common.exception.CeMergingException;
+import com.farao_community.farao.ce_merging.merging.task.entities.BorderDirectionRecord;
 import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.InternalTieLineType;
 
 import java.util.Arrays;
@@ -39,6 +40,10 @@ public enum ItalianBiddingZone {
         } else {
             return 0;
         }
+    }
+
+    public static Predicate<BorderDirectionRecord> isCrossedBy(final InternalTieLineType line) {
+        return border -> lineJoinsZones(valueOf(border.getBorderFrom()), valueOf(border.getBorderTo())).test(line);
     }
 
     public static Predicate<InternalTieLineType> lineJoinsZones(final ItalianBiddingZone bz1,

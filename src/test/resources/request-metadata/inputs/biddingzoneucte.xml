@@ -20,7 +20,7 @@
     <Internal_tie_line id="1">
       <branch from="ICNOR12" to="INORD12" elementName="CN_N" />
       <bidding_zone_from>ICNO</bidding_zone_from>
-      <bidding_zone_to>NORD</bidding_zone_to>
+      <bidding_zone_to>INOR</bidding_zone_to>
     </Internal_tie_line>
     <Internal_tie_line id="2">
       <branch from="ICNOR12" to="ICSUD12" elementName="CN_CS" />
@@ -29,18 +29,18 @@
     </Internal_tie_line>
     <Internal_tie_line id="3">
       <branch from="ICALA11" to="ICSUD12" elementName="CA_CS" />
-      <bidding_zone_from>CALABRIA</bidding_zone_from>
+      <bidding_zone_from>ICAL</bidding_zone_from>
       <bidding_zone_to>ICSO</bidding_zone_to>
     </Internal_tie_line>
     <Internal_tie_line id="4">
       <branch from="ISUDN11" to="ICSUD12" elementName="S_CS" />
-      <bidding_zone_from>SUD</bidding_zone_from>
+      <bidding_zone_from>ISOU</bidding_zone_from>
       <bidding_zone_to>ICSO</bidding_zone_to>
     </Internal_tie_line>
     <Internal_tie_line id="5">
       <branch from="ISUDN11" to="ICALA11" elementName="S_CA" />
-      <bidding_zone_from>SUD</bidding_zone_from>
-      <bidding_zone_to>CALABRIA</bidding_zone_to>
+      <bidding_zone_from>ISOU</bidding_zone_from>
+      <bidding_zone_to>ICAL</bidding_zone_to>
     </Internal_tie_line>
   </Internal_tie_lines>
   <Bidding_zones count="5">

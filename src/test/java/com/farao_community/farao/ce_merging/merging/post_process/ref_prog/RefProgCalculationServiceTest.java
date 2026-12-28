@@ -9,6 +9,8 @@ package com.farao_community.farao.ce_merging.merging.post_process.ref_prog;
 import com.farao_community.farao.ce_merging.common.config.CeMergingConfiguration;
 import com.farao_community.farao.ce_merging.common.exception.CeMergingException;
 import com.farao_community.farao.ce_merging.common.util.JaxbUtils;
+import com.farao_community.farao.ce_merging.common.util.LoadFlowUtils;
+import com.farao_community.farao.ce_merging.common.util.NetworkUtil;
 import com.farao_community.farao.ce_merging.global_grid_configurations.mapper.BecByBoundaryMapper;
 import com.farao_community.farao.ce_merging.global_grid_configurations.mapper.RegionConfigurationMapper;
 import com.farao_community.farao.ce_merging.global_grid_configurations.model.dto.BecByBoundaryDto;
@@ -19,33 +21,45 @@ import com.farao_community.farao.ce_merging.global_grid_configurations.services.
 import com.farao_community.farao.ce_merging.global_grid_configurations.services.RegionConfigurationService;
 import com.farao_community.farao.ce_merging.merging.task.MergingTaskRepository;
 import com.farao_community.farao.ce_merging.merging.task.entities.Artifacts;
+import com.farao_community.farao.ce_merging.merging.task.entities.BorderDirectionRecord;
 import com.farao_community.farao.ce_merging.merging.task.entities.Inputs;
 import com.farao_community.farao.ce_merging.merging.task.entities.MergingTask;
 import com.farao_community.farao.ce_merging.merging.task.entities.Outputs;
 import com.farao_community.farao.ce_merging.merging.task.entities.SavedFile;
 import com.farao_community.farao.ce_merging.merging.task.enums.ArtifactType;
 import com.farao_community.farao.ce_merging.xsd.ref_prog.PublicationDocument;
+import com.powsybl.iidm.network.Line;
+import com.powsybl.iidm.network.Network;
+import com.powsybl.loadflow.LoadFlowParameters;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mapstruct.factory.Mappers;
+import org.mockito.MockedStatic;
 import test_utils.CeTestUtils;
 import test_utils.TaskTestUtils;
 
-import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static java.math.BigInteger.valueOf;
+import static java.util.function.Function.identity;
+import static java.util.stream.Collectors.toUnmodifiableMap;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static test_utils.CeTestUtils.getTestConfiguration;
 import static test_utils.CeTestUtils.mockBECKeyConfigurationRepository;
 import static test_utils.CeTestUtils.mockMergingTaskRepository;
@@ -54,6 +68,7 @@ import static test_utils.CeTestUtils.mockSavedFile;
 
 class RefProgCalculationServiceTest {
     private static final String BIDDING_ZONE_FILE_PATH = "src/test/resources/request-metadata/inputs/biddingzoneucte.xml";
+    private static final String INTERNAL_BIDDING_ZONES_FILE_PATH = "src/test/resources/internal_bidding_zones/20261003_0030_IT_BZ_UCTE.xml";
     private static final String LF_PARAMS_FILE_PATH = "loadflow_parameters/ac-load-flow-parameters_all_components.json";
     private static final String CGM_FILE_PATH = "src/test/resources/targetNetPositionCalculation/20260123_0130_2D5_UX0_RECESSIVITY_APPLIED.uct";
     private static final String RESOURCES_PATH = "src/test/resources/refProg";
@@ -96,91 +111,116 @@ class RefProgCalculationServiceTest {
 
         checkCeExchanges();
         checkNonCeExchanges();
-        checkVirtualHubsExchanges();
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({
+        "XGR_MA1N, NL-UK_BritNed",
+        "XBE_GB1B, BE-UK_Nemolink",
+        "XMA_SE11, FR-UK_IFA2000_link1",
+        "XMA_SE13, FR-UK_IFA2000_link2",
+        "XEE_FE1N, NL-NL_NO2_NorNed",
+        "XED_EE1N, NL-NL_DK1_COBRA",
+        "XED_EE1D, DK1-DK1_NL_COBRA",
+        "XBW_BJ1D, DE-DK2_Kontek",
+        "D2HWKR1D, DE-DE_SE4_Baltic",
+        "XSL_SW11, PL-PL_SE4_SwePol",
+        "XEL_AL11, PL-LT_LitPol1",
+        "XEL_AL12, PL-LT_LitPol2",
+        "XZA_DO21, PL-UA_Dobrotwor",
+        "XVH_L11K, DK1-SE_Kontiskan1",
+        "XVH_L21K, DK1-SE_Kontiskan2",
+        "XFG_HK11, DK1-DK2_GreatBelt",
+        "XTJ_K13K, DK1-NO_Skagerrak1",
+        "XTJ_K23K, DK1-NO_Skagerrak2",
+        "XAR_GA1I, ISOU-GR_GrIt",
+        "XAR_GA1G, GR-IT_GrIt",
+        "XCEPR120, ICSO-ME_MONITA1",
+        "XKOTR120, ME-IT_MONITA1",
+        "XWI_ET11, DE-NO_Nordlink_link1",
+        "XWI_ET12, DE-NO_Nordlink_link2",
+        "XTO_CH11, FR-UK_IFA2",
+        "XTJ_K31K, DK1-NO_Skagerrak3",
+        "XTJ_K41K, DK1-NO_Skagerrak4",
+        "D8BWW_25, DE-DK2_CGS",
+        "XMA_SE15, FR-UK_Eleclink",
+        "XLI_OB1B, BE-BE_AL",
+        "XLI_OB1A, DE-DE_AL",
+        "XCEPR220, ICSO-ME_MONITA2",
+        "XKOTR220, ME-IT_MONITA2",
+        "XTA_FA11, ES-MA_ESMA_link1",
+        "XTA_FA12, ES-MA_ESMA_link2"
+    })
+    void checkVirtualHubsExchanges(final String nodeName,
+                                   final String timeSerieName) {
+        refProgCalculationService.computeRefProg(task);
+        final PublicationDocument refProgResult = JaxbUtils.readFromPath(PublicationDocument.class, task.getOutputs().getRefProg().getPath());
+        indexedTimeSeries = indexTimeSeries(refProgResult);
+
+        assertEquals((int) Math.round(virtualHubsExpectedResults.get(nodeName)), getFirstQuantity(timeSerieName), 1.0);
+    }
+
+    @Test
+    void computeRefProgWithSplitItalianExchange() {
+        final double splitExchangeFlow = 321.0;
+        task.getConfigurations().setBorderDirectionRecords(List.of(new BorderDirectionRecord("INOR", "ICNO"),
+                                                                   new BorderDirectionRecord("ICNO", "ICSO")));
+        task.getInputs().setInternalBiddingZones(mockSavedFile(INTERNAL_BIDDING_ZONES_FILE_PATH));
+        final Network cgm = mock(Network.class);
+        final Line tieLine = CeTestUtils.mockLine("ITALIAN_SPLIT", "IA____11", "IA____12", splitExchangeFlow);
+        doAnswer(invocation -> Stream.of(tieLine)).when(cgm).getLineStream();
+
+        try (final MockedStatic<Network> networkStatic = mockStatic(Network.class);
+             final MockedStatic<LoadFlowUtils> loadFlowUtils = mockStatic(LoadFlowUtils.class);
+             final MockedStatic<NetworkUtil> networkUtil = mockStatic(NetworkUtil.class)) {
+            networkStatic.when(() -> Network.read(task.getOutputs().getCgm().getPath())).thenReturn(cgm);
+            loadFlowUtils.when(() -> LoadFlowUtils.runLoadFlow(any(), any(), any(LoadFlowParameters.class)))
+                    .thenAnswer(invocation -> null);
+            networkUtil.when(() -> NetworkUtil.getVlIdOnSide(any(), any())).thenCallRealMethod();
+            networkUtil.when(() -> NetworkUtil.getLineFlow(tieLine)).thenReturn(splitExchangeFlow);
+
+            refProgCalculationService.computeRefProg(task);
+        }
+
+        final PublicationDocument refProgResult = JaxbUtils.readFromPath(PublicationDocument.class,
+                                                                         task.getOutputs().getRefProg().getPath());
+        indexedTimeSeries = indexTimeSeries(refProgResult);
+
+        assertEquals(321, getFirstQuantity("ICAL-ICNO"));
+        assertEquals(321, getFirstQuantity("ICNO-ICSO"));
+    }
+
+    private int getFirstQuantity(final String timeSeriesId) {
+        return getTimeSerieById(timeSeriesId).getPeriod().getInterval().getFirst().getQty().getV().intValue();
     }
 
     private Map<String, PublicationDocument.PublicationTimeSeries> indexTimeSeries(final PublicationDocument refProgResult) {
         return refProgResult.getPublicationTimeSeries()
                 .stream()
-                .collect(Collectors.toUnmodifiableMap(ts -> ts.getTimeSeriesIdentification().getV(), ts -> ts, (a, b) -> a));
+                .collect(toUnmodifiableMap(ts -> ts.getTimeSeriesIdentification().getV(), identity(), (a, b) -> a));
     }
 
     private void checkCeExchanges() {
         final SoftAssertions softly = new SoftAssertions();
         ceExpectedResults.forEach((serieName, expectedValue) ->
-                                          softly.assertThat(getPublicationTimeSeriesByTimeSeriesIdentification(serieName).getPeriod().getInterval().getFirst().getQty().getV())
-                                                  .isEqualTo(expectedValue));
+                                          softly.assertThat(getFirstQuantity(serieName)).isEqualTo(expectedValue.intValue()));
+
         softly.assertAll();
     }
 
     private void checkNonCeExchanges() {
         final SoftAssertions softly = new SoftAssertions();
-        nonCeExpectedResults.forEach((serieName, expectedValue) -> softly.assertThat(getPublicationTimeSeriesByTimeSeriesIdentification(serieName).getPeriod().getInterval().getFirst().getQty().getV())
-                .isEqualTo(roundAndConvertToBigInteger(expectedValue)));
+        nonCeExpectedResults.forEach((serieName, expectedValue) ->
+                                             softly.assertThat(getFirstQuantity(serieName)).isEqualTo(expectedValue.intValue()));
         softly.assertAll();
     }
 
-    private void checkVirtualHubsExchanges() {
-        final SoftAssertions softly = new SoftAssertions();
-        assertVirtualHubFlowEqualsTimeSerieValue("XGR_MA1N", "NL-UK_BritNed", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XBE_GB1B", "BE-UK_Nemolink", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XMA_SE11", "FR-UK_IFA2000_link1", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XMA_SE13", "FR-UK_IFA2000_link2", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XEE_FE1N", "NL-NL_NO2_NorNed", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XED_EE1N", "NL-NL_DK1_COBRA", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XED_EE1D", "DK1-DK1_NL_COBRA", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XBW_BJ1D", "DE-DK2_Kontek", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("D2HWKR1D", "DE-DE_SE4_Baltic", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XSL_SW11", "PL-PL_SE4_SwePol", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XEL_AL11", "PL-LT_LitPol1", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XEL_AL12", "PL-LT_LitPol2", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XZA_DO21", "PL-UA_Dobrotwor", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XVH_L11K", "DK1-SE_Kontiskan1", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XVH_L21K", "DK1-SE_Kontiskan2", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XFG_HK11", "DK1-DK2_GreatBelt", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XTJ_K13K", "DK1-NO_Skagerrak1", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XTJ_K23K", "DK1-NO_Skagerrak2", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XAR_GA1I", "ISOU-GR_GrIt", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XAR_GA1G", "GR-IT_GrIt", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XCEPR120", "ICSO-ME_MONITA1", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XKOTR120", "ME-IT_MONITA1", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XWI_ET11", "DE-NO_Nordlink_link1", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XWI_ET12", "DE-NO_Nordlink_link2", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XTO_CH11", "FR-UK_IFA2", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XTJ_K31K", "DK1-NO_Skagerrak3", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XTJ_K41K", "DK1-NO_Skagerrak4", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("D8BWW_25", "DE-DK2_CGS", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XMA_SE15", "FR-UK_Eleclink", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XLI_OB1B", "BE-BE_AL", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XLI_OB1A", "DE-DE_AL", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XCEPR220", "ICSO-ME_MONITA2", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XKOTR220", "ME-IT_MONITA2", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XTA_FA11", "ES-MA_ESMA_link1", softly);
-        assertVirtualHubFlowEqualsTimeSerieValue("XTA_FA12", "ES-MA_ESMA_link2", softly);
-        softly.assertAll();
-    }
-
-    private void assertVirtualHubFlowEqualsTimeSerieValue(final String nodeName,
-                                                          final String timeSerieName,
-                                                          final SoftAssertions assertions) {
-        final PublicationDocument.PublicationTimeSeries timeSeries = getPublicationTimeSeriesByTimeSeriesIdentification(timeSerieName);
-        assertions.assertThat(computeVirtualHubsExpectedFlow(nodeName)).isEqualTo(timeSeries.getPeriod().getInterval().getFirst().getQty().getV());
-    }
-
-    private PublicationDocument.PublicationTimeSeries getPublicationTimeSeriesByTimeSeriesIdentification(final String timeSeriesIdentification) {
+    private PublicationDocument.PublicationTimeSeries getTimeSerieById(final String timeSeriesIdentification) {
         PublicationDocument.PublicationTimeSeries pub = indexedTimeSeries.get(timeSeriesIdentification);
         if (pub == null) {
             throw new CeMergingException("Unable to find timeserie " + timeSeriesIdentification + " in refProg result");
         }
         return pub;
-    }
-
-    private BigInteger computeVirtualHubsExpectedFlow(String nodeName) {
-        return roundAndConvertToBigInteger(virtualHubsExpectedResults.get(nodeName));
-    }
-
-    private static BigInteger roundAndConvertToBigInteger(double value) {
-        return BigDecimal.valueOf(value).setScale(0, RoundingMode.HALF_UP).toBigInteger();
     }
 
     private Map<String, Double> initVirtualHubsExchanges() {

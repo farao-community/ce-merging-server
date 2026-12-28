@@ -45,32 +45,36 @@ public class InternalBiddingZonesManager {
 
     public double getTotalFlow(final ItalianBiddingZone bzFrom,
                                final ItalianBiddingZone bzTo) {
-        double sum = 0.0;
 
         final List<InternalTieLineType> internalTieLines = biddingZoneData.getInternalTieLines().getInternalTieLine()
                 .stream()
                 .filter(distinctBranches().and(lineJoinsZones(bzFrom, bzTo)))
                 .toList();
 
-        for (final InternalTieLineType internalTieLine : internalTieLines) {
-            final BranchType branch = internalTieLine.getBranch();
-            // from -> to and to -> from must be counted with opposite signs (respectively +/-)
-            final double flowSign = bzFrom.getFlowSign(internalTieLine);
-            final List<Line> branchLines = getCorrespondingLines(branch);
+        return internalTieLines.stream()
+                .mapToDouble(internalTieLine ->  bzFrom.getFlowSign(internalTieLine) * getFlow(internalTieLine))
+                .sum();
+    }
 
-            if (branchLines.isEmpty()) {
-                LOGGER.warn("Line {} linking {} to {} through element {} not found in CGM",
-                            internalTieLine.getId(), branch.getFrom(), branch.getTo(), branch.getElementName());
-            } else {
-                for (final Line line : branchLines) {
-                    final double lineFlow = flowSign * getLineFlow(line);
-                    LOGGER.info("Adding {} MW flowing from {} to {} through line {}",
-                                (int) lineFlow, branch.getFrom(), branch.getTo(), line.getId());
-                    sum += lineFlow;
-                }
+    public double getFlow(final InternalTieLineType internalTieLine) {
+        final BranchType branch = internalTieLine.getBranch();
+        // from -> to and to -> from must be counted with opposite signs (respectively +/-)
+        final List<Line> branchLines = getCorrespondingLines(branch);
+
+        if (branchLines.isEmpty()) {
+            LOGGER.warn("Line {} linking {} to {} through element {} not found in CGM",
+                        internalTieLine.getId(), branch.getFrom(), branch.getTo(), branch.getElementName());
+            return 0;
+        } else {
+            double tieLineFlow = 0.0;
+            for (final Line line : branchLines) {
+                final double lineFlow = getLineFlow(line);
+                tieLineFlow += lineFlow;
+                LOGGER.info("Adding {} MW flowing from {} to {} through line {}",
+                            (int) lineFlow, branch.getFrom(), branch.getTo(), line.getId());
             }
+            return tieLineFlow;
         }
-        return sum;
     }
 
     private Predicate<InternalTieLineType> distinctBranches() {
@@ -88,5 +92,9 @@ public class InternalBiddingZonesManager {
         return getVlIdOnSide(line, ONE).contains(branch.getFrom())
                && getVlIdOnSide(line, TWO).contains(branch.getTo());
 
+    }
+
+    public BiddingZoneUCTEDocument getBiddingZoneData() {
+        return biddingZoneData;
     }
 }

@@ -51,6 +51,12 @@ In addition, there's also a computation for internal Italian exchanges, based on
   - Find all the CGM lines linking these two,
   - For each line, add the flow on it to the flow between its related bidding zones
 
+There can be two cases : either there is a border defined in the virtual hub configuration file that links *from* and *to*, or there isn't: 
+
+In this case, the process looks for a bidding zone *middle* such that *from-middle* and *middle-to* borders are defined (in either direction).
+
+If such a zone exists, the flow on the two "half-borders" is added. If none exists, a warning is emitted. There shouldn't be more than one, but if this case arises, merging is interrupted.
+
 ## Merging Logs
 What is called merging logs is a report file that contains 4 types of reports :
 
