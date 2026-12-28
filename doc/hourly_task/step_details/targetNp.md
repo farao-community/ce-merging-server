@@ -1,5 +1,5 @@
 # Target Net Positions calculation
-To calculate target net position $NP$, we have :
+The target net position $NP$ is calculated as follows:
 
 $NP = NP_{BCIw/oHVDC} + outBciFlows$
 
@@ -10,20 +10,20 @@ with :
 There are a few special cases:
 ### Alegro & PiSa countries
 To compensate for the fact that Alegro initial flows are already taken into account in the BCI target NP,
-we add to the previous formula the gap between target and initial flow for $AL_{BE}$ for Belgium (respectively $AL_{DE}$ for germany).
+the gap between target and initial flow for $AL_{BE}$ for Belgium (respectively $AL_{DE}$ for Germany) is added to the previous formula:
 
 Similarly, we remove from the French and Italian net positions the target setpoint of PiSa nodes (from the respective country, i.e. XFG.IL11 & XFG.IL13 for Italy, 12/14 for France as described [here](/doc/hourly_task/step_details/pisa.md))
 
 ### German virtual hubs
 Some German virtual hubs have codes not beginning with X (**D2HWKR1D**, **D8BWW_25**...).
-To keep coherence between the target net position and the net position computed with loadflow, we subtract the flow of these virtual hubs from the target NP.
+To keep coherence between the target net position and the net position computed with loadflow, the flow of these virtual hubs is subtracted from the target NP.
 
 In the end, given:
 - the Alegro mismatch $M_{AL}(country) =$ Alegro target flow – Alegro initial flow,
 - the PiSa node setpoint $P(node)$
 - $FLOW_{VHw/oX}$ the sum of flows over german VH not starting with X,
 
-we have:
+The resulting target net positions are:
 
 $NP_{BE} = NP_{BCIw/oHVDC}(BE) + outBciFlows + M_{AL}(BE)$
 

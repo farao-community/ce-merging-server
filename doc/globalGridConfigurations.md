@@ -26,7 +26,7 @@ Also contains border information, but more specifically about involved TSOs/regi
 
 ## Recessivity configuration
 Since two TSO can provide different statuses for the same X-Node, there is a notion of recessive and reference countries:
-In case of conflict, we use the value provided by the reference country. 
+In case of conflict, the value provided by the reference country is used.
 
 Which country is reference and which is recessive is specified in the recessivity configuration file.
 
