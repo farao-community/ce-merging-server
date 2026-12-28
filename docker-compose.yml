@@ -1,0 +1,33 @@
+version: "3.7"
+services:
+  merging-postgres:
+    environment:
+      POSTGRESQL_PASSWORD: merging-password
+    image: docker.io/farao/bitnami-postgresql:14.6.0
+    ports:
+      - "5434:5432"
+    volumes:
+      - merging-postgres-data:/bitnami/postgresql
+      - ./src/main/resources/init-postgres-db.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - merging-network
+
+  ce-merging-server:
+    image: farao/ce-merging-server:latest
+    ports:
+      - "8080:8080"
+    volumes:
+      - .itools/:/home/ce/.itools/
+      - ./src/main/resources/application.yml:/config/application.yml:Z
+    depends_on:
+      - merging-postgres
+    networks:
+      - merging-network
+
+volumes:
+  merging-postgres-data:
+
+networks:
+  merging-network:
+
+
