@@ -10,13 +10,13 @@ For each IGM, it starts by running a loadflow in AC, and if it does not converge
   config file,
 - **CE without VH**: active powers summed over CE AC interconnections.
 
-During the initial calculation of the net positions, for X-Nodes with $area = DE$, to determine the country on the other side, we look at its subarea : 
+During the initial calculation of the net positions, for X-Nodes with $area = DE$, the subarea is used to determine the country on the other side:
 
 - $subarea = D1 → DK$
 - $subarea ∈ { D2, D4, D6, D7, D8 } → DE$
 - $subarea ∉ { D1, D2, D4, D6, D7, D8 } →$ Warning because the area is DE without a valid subarea
 
-Here's how the X-Nodes are counted depending on their presence in config files :
+The following table shows how X-Nodes are counted depending on their presence in config files:
 
 | X-Node is present in  …              | X-Node & VH config                                                      | VH Config                         | X-Node config                                                 | neither*           | 
 |--------------------------------------|-------------------------------------------------------------------------|-----------------------------------|---------------------------------------------------------------|--------------------|
@@ -33,11 +33,10 @@ For some HVDCs, post-treatment is necessary because some X-Nodes are to be displ
 Process detailed in the [PiSa section](/doc/hourly_task/step_details/pisa.md).
 
 ### MonIta HVDC
-For the MonIta HVDC, it is because
-Its nodes are all present in the Italian IGM, but we need to have the $XKOTR120$ and $XKOTR220$ nodes in Montenegro's IGM to
-be able to apply the [BCI step](/doc/hourly_task/step_details/bci.md) correctly.
+For the MonIta HVDC, its nodes are all present in the Italian IGM, but the $XKOTR120$ and $XKOTR220$ nodes must be present in Montenegro's IGM to
+apply the [BCI step](/doc/hourly_task/step_details/bci.md) correctly.
 
-Indeed, as we can see in the reference program file provided in outputs, we have :
+As shown in the reference program file provided in the outputs:
 
 $NP(IT) = NP(IT→FR) + NP(IT→AT) + NP(IT→SI) + NP(IT→CH) + (XAR \\_ GA1I + XCEPR220 + XCEPR120)$
 

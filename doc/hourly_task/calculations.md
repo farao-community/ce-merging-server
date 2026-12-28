@@ -16,16 +16,16 @@ Some nodes have to be displaced to be able to represent the PiSa HVDC as desired
 
 ## Recessivity alignment
 Since two TSOs can provide different statuses for the same X-Node, there is a notion of recessive and reference countries:
-In case of conflict, we use the value provided by the reference country.
+In case of conflict, the value provided by the reference country is used.
 
 This step handles such conflicts and cases where there's missing information on the provided X-Nodes, trying to fix these using information present in [configuration files](/doc/globalGridConfigurations.md). The resulting network is saved as the [CGM after recessivity artifact](/doc/hourly_task/artifacts.md).
 
 It also performs a status check between the Alegro nodes, but no fix.
 
 ## Alegro X-Nodes quality check
-For Alegro nodes, in addition to the previous status check, we also perform checks on flow direction and flow values.
+For Alegro nodes, in addition to the previous status check, checks are also performed on flow direction and flow values.
 
-In addition, we align the outage statuses (if one node is disconnected, we do the same for the other) and compute the gaps between the target and initial node flows. We then save the result in an artifact file.
+In addition, the outage statuses are aligned (if one node is disconnected, the other is also disconnected), and the gaps between the target and initial node flows are computed. The result is then saved in an artifact file.
 
 ## GLSK quality check
 Consists of analyzing the GLSK input and comparing it to the available network elements.
@@ -36,7 +36,7 @@ This step is a first calculation on net positions, to bring the ones outside the
 
 
 ## Target net positions computation
-The aim of this step is the computation of the target net positions, i.e., the net positions to which we'll shift the CGM in the next step, as described [here](/doc/hourly_task/step_details/targetNp.md).
+The aim of this step is the computation of the target net positions, i.e., the net positions to which the CGM will be shifted in the next step, as described [here](/doc/hourly_task/step_details/targetNp.md).
 
 ## Balances adjustment
 Balances adjustment consists in shifting the CGM to the global target net positions. it is detailed in [this page](/doc/hourly_task/step_details/balancesAdjustment.md).
@@ -51,7 +51,7 @@ Before exporting the CGM, this step changes the setpoints of generators and load
 
 With the current loadflow parameters, the distribution is done proportionally with generators setpoints. 
 
-We then export the CGM as an UCT file.
+The CGM is then exported as a UCT file.
 
 ## CGM net positions calculation
 
