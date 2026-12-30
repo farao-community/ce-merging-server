@@ -6,6 +6,8 @@ What inactive means is that, for this zone, the initial CE [target NP](/doc/hour
 
 In contrast, active bidding zones participate in the compensation because their initial CE target NP was inside the feasibility range. A shift is calculated for these zones in this step.
 
+As for the [BEC sharing keys](/doc/globalGridConfigurations.md), Ireland is excluded from this calculation.
+
 ## Actual calculation
 Given :
 - $NPx$: [Initial](/doc/hourly_task/step_details/initialNp.md) CE NP,

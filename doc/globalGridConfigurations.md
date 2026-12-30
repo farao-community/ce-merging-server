@@ -14,9 +14,12 @@ This configuration contains the following fields:
 - _germanyZones_: list of German subareas; each one is described by **tsoName** & **EIC**
 
 ## Sharing keys for bilateral exchanges
-This configuration represents a matrix of coefficients used for RefProg calculations. 
+This configuration, sometimes called BEC sharing keys or BEC keys, represents a matrix of coefficients used for RefProg calculations. 
 
-Each row is a bilateral exchange, and the columns are coefficients modelling the effect of this bilateral exchange on other countries.
+Each row is a bilateral exchange, and the columns are coefficients representing the effect of this bilateral exchange on other countries.
+
+Even though Ireland (SEM) is in the CE region, and as such, present in the *areasIn* in the region configuration, it is absent from the BEC keys. 
+This is because the link is represented as a virtual hub, and because SEM belongs to a different synchronous area.
 
 ## X-Nodes configuration
 This configuration describes border nodes (called X-Nodes because their UCTE codes start with X) that will be considered separately from other nodes given their location, and the fact that they can appear in several IGMs.
