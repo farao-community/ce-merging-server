@@ -42,6 +42,7 @@ will be moved in **##ZDK** zone and renamed to start with X.
 
 Any element (line, transformer...) that references these nodes is also renamed.
 ## HVDC alignment
+### General principle
 For each couple defined in the [HVDC alignment configuration](/doc/globalGridConfigurations.md#hvdc-alignment-configuration), a check is made for whether either node is missing from the virtual hub configuration.
 If the two nodes have been recovered correctly, the corresponding countries are determined using the _RelatedMa_ field, followed by the corresponding IGMs.
 
@@ -52,6 +53,9 @@ If the two dangling lines have been recovered correctly, the HVDC alignment is a
 
 - Boundary line and generator powers corresponding to the recessive X-Node are set to the opposite value of the reference one,
 - The outage status of the recessive node is also aligned with the reference node.
+
+### *alignStatus* option
+In the HVDC alignment configuration, for each X-Nodes pair, there's an optional parameter called *alignStatus*. If it is set to *true* (at the time of writing, only Celtic X-Nodes are concerned), and one of the two X-Nodes is disconnected, then the other is too.
 
 The modified IGMs are then saved in the artifacts with the same name.
 ## MONITA renaming

@@ -55,6 +55,9 @@ In addition, there's also a computation for internal Italian exchanges, based on
 What is called merging logs is a report file that contains 4 types of reports :
 
 - **Report for CE hubs :** contains net positions, generation and load quantities, and global balances (global net positions without HVDC) for each Country in CE,
+    - There are two different report corresponding to two different synchronous areas :
+        - IOI (Island Of Ireland), containing only SEM
+        - Continental, with all others synchronous areas.
 - **Report for Non-CE hubs :** contains initial and final target global net positions, generation and load quantities, and global balances (global net positions without HVDC), for each country outside CE,
 - **Report for TSO :** contains global balances, generation and load quantities, only for German TSOs,
 - **Flow report on SI-IT :** contains data about the exchanges between [Divača and Padriciano](/doc/hourly_task/step_details/specialPst.md).
