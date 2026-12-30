@@ -30,13 +30,13 @@ import static com.farao_community.farao.ce_merging.merging.process.internal_bidd
 import static com.powsybl.iidm.network.TwoSides.ONE;
 import static com.powsybl.iidm.network.TwoSides.TWO;
 
-public class InternalBiddingZonesManager {
-    private static final Logger LOGGER = LoggerFactory.getLogger(InternalBiddingZonesManager.class);
+public class InternalBiddingZonesFlowCalculator {
+    private static final Logger LOGGER = LoggerFactory.getLogger(InternalBiddingZonesFlowCalculator.class);
     private final BiddingZoneUCTEDocument biddingZoneData;
     private final Network cgm;
 
-    public InternalBiddingZonesManager(final MergingTask task,
-                                       final Supplier<LoadFlow.Runner> loadFlowRunnerSupplier) {
+    public InternalBiddingZonesFlowCalculator(final MergingTask task,
+                                              final Supplier<LoadFlow.Runner> loadFlowRunnerSupplier) {
         this.biddingZoneData = JaxbUtils.readFromPath(BiddingZoneUCTEDocument.class,
                                                       task.getInputs().getInternalBiddingZones().getPath());
         this.cgm = Network.read(task.getOutputs().getCgm().getPath());

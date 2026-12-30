@@ -44,7 +44,7 @@ import static org.mockito.Mockito.when;
 import static test_utils.CeTestUtils.mockLine;
 import static test_utils.CeTestUtils.mockSavedFile;
 
-class InternalBiddingZonesManagerTest {
+class InternalBiddingZonesFlowCalculatorTest {
 
     private static final String LINE_1 = "LINE_1";
     private static final String LINE_2 = "LINE_2";
@@ -88,8 +88,8 @@ class InternalBiddingZonesManagerTest {
             networkUtil.when(() -> getLineFlow(line3))
                     .thenReturn(A_TO_B_FLOW_2);
 
-            final InternalBiddingZonesManager manager = new InternalBiddingZonesManager(getTask(),
-                                                                                        CeTestUtils::mockLoadFlowRunner);
+            final InternalBiddingZonesFlowCalculator manager = new InternalBiddingZonesFlowCalculator(getTask(),
+                                                                                                      CeTestUtils::mockLoadFlowRunner);
 
             // Expected: sum of flows on all three lines, including both parallel A-to-B lines
             assertEquals(A_TO_B_FLOW + C_TO_D_FLOW + A_TO_B_FLOW_2, manager.getTotalFlow(INOR, ICNO), 0.01);
