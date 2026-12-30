@@ -7,6 +7,7 @@
 
 package com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones;
 
+import com.farao_community.farao.ce_merging.merging.task.entities.MergingTask;
 import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.BiddingZoneType;
 import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.BiddingZoneUCTEDocument;
 import com.farao_community.farao.ce_merging.xsd.internal_bidding_zones.ValueElementType;
@@ -35,6 +36,7 @@ import java.util.stream.Stream;
 
 import static com.farao_community.farao.ce_merging.common.CeMergingConstants.EMPTY;
 import static com.farao_community.farao.ce_merging.common.util.StreamsUtils.toTreeList;
+import static com.farao_community.farao.ce_merging.merging.process.internal_bidding_zones.ItalianBiddingZone.isItalianBiddingZone;
 import static com.powsybl.ucte.network.UcteCountryCode.IT;
 import static java.util.Comparator.naturalOrder;
 import static java.util.Map.Entry.comparingByKey;
@@ -127,14 +129,20 @@ public class InternalBiddingZoneInfoExporter implements UcteExportPostProcessor 
      * For nodes mentioned in the italian bidding zone file, feed their bidding zone to the corresponding bus in network
      * @param network the network to which we want to add the bidding zones information
      * @param biddingZoneData have bidding zones and their node
-     * @param taskTargetDate to know which entry of file to read
+     * @param task the considered task
      */
     public static void feedBiddingZonesInfo(final Network network,
                                             final BiddingZoneUCTEDocument biddingZoneData,
-                                            final OffsetDateTime taskTargetDate) {
+                                            final MergingTask task) {
         biddingZoneData.getBiddingZones().getBiddingZone().stream()
-                .filter(isValidAt(taskTargetDate))
+                .filter(isValidAt(task.getTargetDate()))
                 .forEach(addBiddingZoneToBuses(network));
+
+        //TODO to be discussed : should we expect these in BZ file ? which one overrides the other ?
+        task.getConfigurations().getVirtualHubList().stream()
+                .filter(vh -> isItalianBiddingZone(vh.getRelatedMaCode()))
+                .forEach(vh -> Optional.ofNullable(network.getBusBreakerView().getBus(vh.getNodeName()))
+                        .ifPresent(bus -> bus.setProperty(INTERNAL_BIDDING_ZONE_PROPERTY_KEY, vh.getRelatedMaCode())));
     }
 
     private static Consumer<BiddingZoneType> addBiddingZoneToBuses(final Network network) {

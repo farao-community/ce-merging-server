@@ -85,7 +85,7 @@ public class SlackCompensationService {
                     parameters.put(POST_PROCESSORS, ORDER_ITALIAN_NODES_BY_BIDDING_ZONE);
                     feedBiddingZonesInfo(compensatedNetwork,
                                          readFromPath(BiddingZoneUCTEDocument.class, path),
-                                         task.getTargetDate());
+                                         task);
                 });
 
         final SavedFile cgmFile = save(configuration.getOutputsDirectoryPath(task),
